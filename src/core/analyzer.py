@@ -12,6 +12,7 @@ import multiprocessing as mp
 from .data_models import MusicFeatures, AnalysisConfig, AnalysisResults
 from .parser import KernParser
 from .feature_extractor import FeatureRegistry, AdvancedFeatureExtractor
+from .comprehensive_similarity import ComprehensiveSimilarityAnalyzer
 
 
 class MusicAnalyzer:
@@ -23,6 +24,7 @@ class MusicAnalyzer:
         self.parser = KernParser(self.config)
         self.feature_registry = FeatureRegistry()
         self.advanced_extractor = AdvancedFeatureExtractor(self.feature_registry)
+        self.similarity_analyzer = ComprehensiveSimilarityAnalyzer()
         self.features_list: List[MusicFeatures] = []
         
     def analyze_all_files(self, progress_callback: Optional[callable] = None) -> List[MusicFeatures]:
@@ -278,3 +280,197 @@ class MusicAnalyzer:
             'note_density_range': [min(densities), max(densities)] if densities else [0, 0],
             'melodic_range_stats': [min(ranges), max(ranges)] if ranges else [0, 0]
         }
+    
+    def find_similar_pieces(self, target_file: str, top_k: int = 5, 
+                           analysis_type: str = "comprehensive") -> List[Tuple[MusicFeatures, Dict[str, Any]]]:
+        """Find pieces most similar to a target piece."""
+        if not self.features_list:
+            print("❌ No features available. Run analyze_all_files() first.")
+            return []
+        
+        # Find target features
+        target_features = None
+        for features in self.features_list:
+            if features.file_path == target_file or features.file_id in target_file:
+                target_features = features
+                break
+        
+        if not target_features:
+            print(f"❌ Target file not found: {target_file}")
+            return []
+        
+        # Get candidates (all other features)
+        candidates = [f for f in self.features_list if f.file_path != target_features.file_path]
+        
+        if not candidates:
+            print("❌ No candidate pieces found")
+            return []
+        
+        print(f"🔍 Finding {top_k} most similar pieces to {target_features.file_id}")
+        print(f"📊 Analyzing {len(candidates)} candidates using {analysis_type} analysis")
+        
+        # Find similar pieces
+        similar_pieces = self.similarity_analyzer.find_most_similar(
+            target_features, candidates, analysis_type, top_k
+        )
+        
+        # Format results
+        results = []
+        for i, (features, similarity_result) in enumerate(similar_pieces, 1):
+            result_data = {
+                'rank': i,
+                'file_id': features.file_id,
+                'composer': features.composer,
+                'title': features.title,
+                'overall_similarity': similarity_result.overall_similarity,
+                'confidence': similarity_result.confidence_score,
+                'similarity_breakdown': similarity_result.similarity_breakdown
+            }
+            results.append((features, result_data))
+        
+        return results
+    
+    def compare_pieces(self, file1: str, file2: str, 
+                      analysis_type: str = "comprehensive") -> Dict[str, Any]:
+        """Compare two specific pieces."""
+        if not self.features_list:
+            print("❌ No features available. Run analyze_all_files() first.")
+            return {}
+        
+        # Find features for both files
+        features1 = None
+        features2 = None
+        
+        for features in self.features_list:
+            if features.file_path == file1 or features.file_id in file1:
+                features1 = features
+            if features.file_path == file2 or features.file_id in file2:
+                features2 = features
+        
+        if not features1:
+            print(f"❌ File not found: {file1}")
+            return {}
+        if not features2:
+            print(f"❌ File not found: {file2}")
+            return {}
+        
+        print(f"🔍 Comparing: {features1.file_id} vs {features2.file_id}")
+        
+        # Analyze similarity
+        similarity_result = self.similarity_analyzer.analyze_similarity(
+            features1, features2, analysis_type
+        )
+        
+        return {
+            'file1': {
+                'file_id': features1.file_id,
+                'composer': features1.composer,
+                'title': features1.title
+            },
+            'file2': {
+                'file_id': features2.file_id,
+                'composer': features2.composer,
+                'title': features2.title
+            },
+            'overall_similarity': similarity_result.overall_similarity,
+            'confidence': similarity_result.confidence_score,
+            'analysis_method': similarity_result.analysis_method,
+            'similarity_breakdown': similarity_result.similarity_breakdown
+        }
+    
+    def compare_segments(self, file1: str, file2: str, 
+                        start_note1: int, end_note1: int,
+                        start_note2: int, end_note2: int) -> Dict[str, Any]:
+        """Compare specific segments of two pieces."""
+        print(f"🎼 Comparing segments:")
+        print(f"  {file1}: Notes {start_note1}-{end_note1}")
+        print(f"  {file2}: Notes {start_note2}-{end_note2}")
+        
+        try:
+            similarity_result = self.similarity_analyzer.compare_segments(
+                file1, file2, start_note1, end_note1, start_note2, end_note2
+            )
+            
+            return {
+                'file1': {'file_path': file1, 'segment': f"{start_note1}-{end_note1}"},
+                'file2': {'file_path': file2, 'segment': f"{start_note2}-{end_note2}"},
+                'overall_similarity': similarity_result.overall_similarity,
+                'confidence': similarity_result.confidence_score,
+                'analysis_method': similarity_result.analysis_method,
+                'similarity_breakdown': similarity_result.similarity_breakdown
+            }
+        
+        except Exception as e:
+            print(f"❌ Error comparing segments: {e}")
+            return {}
+    
+    def get_similarity_statistics(self, analysis_type: str = "comprehensive") -> Dict[str, Any]:
+        """Get similarity statistics for the analyzed dataset."""
+        if not self.features_list:
+            print("❌ No features available. Run analyze_all_files() first.")
+            return {}
+        
+        print(f"📊 Calculating similarity statistics using {analysis_type} analysis")
+        
+        try:
+            stats = self.similarity_analyzer.get_similarity_statistics(
+                self.features_list, analysis_type
+            )
+            
+            return stats
+        
+        except Exception as e:
+            print(f"❌ Error calculating similarity statistics: {e}")
+            return {}
+    
+    def export_similarity_matrix(self, output_file: str, 
+                               analysis_type: str = "spatial") -> None:
+        """Export similarity matrix for all pairs of pieces."""
+        if not self.features_list:
+            print("❌ No features available. Run analyze_all_files() first.")
+            return
+        
+        print(f"📊 Exporting similarity matrix using {analysis_type} analysis")
+        print(f"💾 Output file: {output_file}")
+        
+        try:
+            # Calculate similarity matrix
+            n = len(self.features_list)
+            matrix = []
+            
+            for i in range(n):
+                row = []
+                for j in range(n):
+                    if i == j:
+                        row.append(1.0)  # Self-similarity
+                    else:
+                        try:
+                            result = self.similarity_analyzer.analyze_similarity(
+                                self.features_list[i], self.features_list[j], analysis_type
+                            )
+                            row.append(result.overall_similarity)
+                        except Exception as e:
+                            print(f"Warning: Could not calculate similarity for pair {i}-{j}: {e}")
+                            row.append(0.0)
+                matrix.append(row)
+            
+            # Create export data
+            export_data = {
+                'analysis_type': analysis_type,
+                'total_files': n,
+                'file_ids': [f.file_id for f in self.features_list],
+                'similarity_matrix': matrix,
+                'metadata': {
+                    'composers': [f.composer for f in self.features_list],
+                    'titles': [f.title for f in self.features_list]
+                }
+            }
+            
+            # Save to file
+            with open(output_file, 'w', encoding='utf-8') as f:
+                json.dump(export_data, f, indent=2, ensure_ascii=False)
+            
+            print(f"✅ Similarity matrix exported to {output_file}")
+        
+        except Exception as e:
+            print(f"❌ Error exporting similarity matrix: {e}")
