@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScoreSense - Music Similarity Finder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #667eea;
+            background: #e8f0ff;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin: 10px;
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .upload-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .uploaded-file {
+            background: #e8f5e8;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 5px solid #28a745;
+        }
+
+        .uploaded-file h3 {
+            color: #28a745;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .file-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .info-item .label {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-item .value {
+            font-size: 1.1em;
+            color: #333;
+            margin-top: 5px;
+        }
+
+        .similar-pieces {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .similar-pieces h3 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .piece-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease;
+            border-left: 5px solid #667eea;
+        }
+
+        .piece-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .piece-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .piece-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .similarity-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .piece-composer {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        .piece-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .detail-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .detail-item .label {
+            font-size: 0.8em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-item .value {
+            font-weight: 600;
+            color: #333;
+            margin-top: 3px;
+        }
+
+        .breakdown {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .breakdown h4 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .breakdown-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .breakdown-item {
+            background: white;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .breakdown-item .label {
+            color: #666;
+            font-size: 0.8em;
+        }
+
+        .breakdown-item .value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sample-files {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .sample-files h4 {
+            color: #495057;
+            margin-bottom: 15px;
+        }
+
+        .sample-file {
+            display: inline-block;
+            background: white;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            border: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9em;
+        }
+
+        .sample-file:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .file-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .piece-details {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 ScoreSense</h1>
+            <p>Upload a Kern notation file to find similar musical pieces</p>
+        </div>
+        
+        <div class="content">
+            <div class="upload-section" id="uploadSection">
+                <h3>📁 Upload Your Music File</h3>
+                <p>Choose a .thm file to analyze and find similar pieces from our database</p>
+                
+                <input type="file" id="fileInput" class="file-input" accept=".thm">
+                <button class="upload-button" onclick="document.getElementById('fileInput').click()">
+                    Choose File
+                </button>
+                <button class="upload-button" id="analyzeButton" onclick="analyzeFile()" disabled>
+                    Find Similar Pieces
+                </button>
+                
+                <div class="sample-files" id="sampleFiles" style="display: none;">
+                    <h4>🎼 Sample Files (click to test):</h4>
+                    <div id="sampleFileList"></div>
+                </div>
+            </div>
+            
+            <div class="status" id="status" style="display: none;"></div>
+            
+            <div class="results" id="results">
+                <div class="uploaded-file" id="uploadedFile"></div>
+                <div class="similar-pieces" id="similarPieces"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        
+        // File input handling
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFile = file;
+                document.getElementById('analyzeButton').disabled = false;
+                showStatus('File selected: ' + file.name, 'success');
+            }
+        });
+        
+        // Drag and drop handling
+        const uploadSection = document.getElementById('uploadSection');
+        
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+        
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+        
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.name.toLowerCase().endsWith('.thm')) {
+                    selectedFile = file;
+                    document.getElementById('analyzeButton').disabled = false;
+                    showStatus('File selected: ' + file.name, 'success');
+                } else {
+                    showStatus('Please select a .thm file', 'error');
+                }
+            }
+        });
+        
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status ' + type;
+            status.style.display = 'block';
+        }
+        
+        function showLoading(message) {
+            const status = document.getElementById('status');
+            status.innerHTML = '<div class="loading-spinner"></div>' + message;
+            status.className = 'status loading';
+            status.style.display = 'block';
+        }
+        
+        function analyzeFile() {
+            if (!selectedFile) {
+                showStatus('Please select a file first', 'error');
+                return;
+            }
+            
+            showLoading('Analyzing your file and finding similar pieces...');
+            document.getElementById('analyzeButton').disabled = true;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showStatus('Error: ' + data.error, 'error');
+                    document.getElementById('analyzeButton').disabled = false;
+                } else {
+                    displayResults(data);
+                    showStatus('Analysis complete! Found ' + data.similar_pieces.length + ' similar pieces.', 'success');
+                }
+            })
+            .catch(error => {
+                showStatus('Error: ' + error.message, 'error');
+                document.getElementById('analyzeButton').disabled = false;
+            });
+        }
+        
+        function displayResults(data) {
+            const results = document.getElementById('results');
+            const uploadedFile = document.getElementById('uploadedFile');
+            const similarPieces = document.getElementById('similarPieces');
+            
+            // Display uploaded file info
+            uploadedFile.innerHTML = `
+                <h3>📄 Your Uploaded File</h3>
+                <h4>${data.uploaded_file.title}</h4>
+                <p><strong>Composer:</strong> ${data.uploaded_file.composer}</p>
+                <div class="file-info">
+                    <div class="info-item">
+                        <div class="label">Tempo</div>
+                        <div class="value">${data.uploaded_file.tempo.toFixed(1)} BPM</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Loudness</div>
+                        <div class="value">${data.uploaded_file.loudness.toFixed(2)}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Note Density</div>
+                        <div class="value">${data.uploaded_file.note_density.toFixed(2)}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Melodic Range</div>
+                        <div class="value">${data.uploaded_file.melodic_range.toFixed(1)}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Rhythmic Complexity</div>
+                        <div class="value">${data.uploaded_file.rhythmic_complexity.toFixed(2)}</div>
+                    </div>
+                </div>
+            `;
+            
+            // Display similar pieces
+            let piecesHtml = '<h3>🎼 Similar Pieces</h3>';
+            
+            data.similar_pieces.forEach((piece, index) => {
+                const similarityPercent = (piece.similarity * 100).toFixed(1);
+                const confidencePercent = (piece.confidence * 100).toFixed(0);
+                
+                let breakdownHtml = '';
+                if (piece.breakdown) {
+                    breakdownHtml = `
+                        <div class="breakdown">
+                            <h4>Similarity Breakdown</h4>
+                            <div class="breakdown-items">
+                                <div class="breakdown-item">
+                                    <div class="label">Tempo</div>
+                                    <div class="value">${(piece.breakdown.tempo_similarity * 100).toFixed(0)}%</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Loudness</div>
+                                    <div class="value">${(piece.breakdown.loudness_similarity * 100).toFixed(0)}%</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Rhythm</div>
+                                    <div class="value">${(piece.breakdown.rhythm_similarity * 100).toFixed(0)}%</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Melody</div>
+                                    <div class="value">${(piece.breakdown.melodic_similarity * 100).toFixed(0)}%</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Structure</div>
+                                    <div class="value">${(piece.breakdown.structural_similarity * 100).toFixed(0)}%</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                piecesHtml += `
+                    <div class="piece-card">
+                        <div class="piece-header">
+                            <div class="piece-title">${piece.title}</div>
+                            <div class="similarity-score">${similarityPercent}% similar</div>
+                        </div>
+                        <div class="piece-composer">by ${piece.composer}</div>
+                        <div class="piece-details">
+                            <div class="detail-item">
+                                <div class="label">Tempo</div>
+                                <div class="value">${piece.tempo.toFixed(1)} BPM</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Loudness</div>
+                                <div class="value">${piece.loudness.toFixed(2)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Note Density</div>
+                                <div class="value">${piece.note_density.toFixed(2)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Melodic Range</div>
+                                <div class="value">${piece.melodic_range.toFixed(1)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Confidence</div>
+                                <div class="value">${confidencePercent}%</div>
+                            </div>
+                        </div>
+                        ${breakdownHtml}
+                    </div>
+                `;
+            });
+            
+            similarPieces.innerHTML = piecesHtml;
+            results.style.display = 'block';
+        }
+        
+        // Load sample files on page load
+        fetch('/sample')
+            .then(response => response.json())
+            .then(data => {
+                if (data.sample_files && data.sample_files.length > 0) {
+                    const sampleFileList = document.getElementById('sampleFileList');
+                    data.sample_files.forEach(file => {
+                        const button = document.createElement('button');
+                        button.className = 'sample-file';
+                        button.textContent = file.filename;
+                        button.onclick = () => {
+                            fetch(file.path)
+                                .then(response => response.blob())
+                                .then(blob => {
+                                    const file = new File([blob], file.filename, { type: 'text/plain' });
+                                    selectedFile = file;
+                                    document.getElementById('analyzeButton').disabled = false;
+                                    showStatus('Sample file loaded: ' + file.filename, 'success');
+                                });
+                        };
+                        sampleFileList.appendChild(button);
+                    });
+                    document.getElementById('sampleFiles').style.display = 'block';
+                }
+            });
+        
+        // Check analyzer status on page load
+        fetch('/status')
+            .then(response => response.json())
+            .then(data => {
+                if (data.analyzer_loaded) {
+                    showStatus(`Music analyzer loaded with ${data.total_files} pieces ready for comparison!`, 'success');
+                } else {
+                    showStatus('Music analyzer not loaded. Please run analysis first.', 'error');
+                }
+            });
+    </script>
+</body>
+</html>

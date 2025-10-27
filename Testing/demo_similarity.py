@@ -6,6 +6,10 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any
 
+import sys
+import os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+
 from src.core.comprehensive_similarity import ComprehensiveSimilarityAnalyzer
 from src.core.segment_extractor import SegmentExtractor
 from src.core.data_models import MusicFeatures
@@ -64,11 +68,11 @@ def demo_segment_comparison():
         file2 = "Themes/a/a2.thm"
         
         print(f"📁 Extracting segments from {file1}")
-        segments1 = extractor.extract_theme_segments(file1, segment_length=8)
+        segments1 = extractor.extract_theme_segments(file1, theme_length=8)
         print(f"  Found {len(segments1)} segments")
         
         print(f"📁 Extracting segments from {file2}")
-        segments2 = extractor.extract_theme_segments(file2, segment_length=8)
+        segments2 = extractor.extract_theme_segments(file2, theme_length=8)
         print(f"  Found {len(segments2)} segments")
         
         if segments1 and segments2:

@@ -6,6 +6,10 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any
 
+import sys
+import os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+
 from src.core.comprehensive_similarity import ComprehensiveSimilarityAnalyzer
 from src.core.segment_extractor import SegmentExtractor
 from src.core.data_models import MusicFeatures

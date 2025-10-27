@@ -6,6 +6,10 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any
 
+import sys
+import os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+
 from src.core.analyzer import MusicAnalyzer
 from src.core.data_models import AnalysisConfig
 from src.core.comprehensive_similarity import ComprehensiveSimilarityAnalyzer
@@ -220,7 +224,7 @@ def demo_similarity_matrix_export(analyzer: MusicAnalyzer):
     
     try:
         # Export similarity matrix
-        output_file = "results/similarity_matrix.json"
+        output_file = "demo_output/similarity_matrix.json"
         analyzer.export_similarity_matrix(output_file, "spatial")
         
         # Check if file was created

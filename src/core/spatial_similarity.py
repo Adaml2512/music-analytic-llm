@@ -307,8 +307,8 @@ class SpatialSimilarityCalculator:
         ratio = min(value1, value2) / max(value1, value2)
         return ratio
     
-    def _calculate_pitch_class_similarity(self, classes1: List[int], 
-                                        classes2: List[int]) -> float:
+    def _calculate_pitch_class_similarity(self, classes1: List[str], 
+                                        classes2: List[str]) -> float:
         """Calculate similarity between pitch class sequences."""
         if not classes1 or not classes2:
             return 0.0
@@ -317,12 +317,27 @@ class SpatialSimilarityCalculator:
         hist1 = [0] * 12
         hist2 = [0] * 12
         
+        # Convert pitch class strings to integers
+        pitch_map = {
+            'c': 0, 'c#': 1, 'd-': 1, 'd': 2, 'd#': 3, 'e-': 3, 'e': 4, 'e#': 5,
+            'f-': 4, 'f': 5, 'f#': 6, 'g-': 6, 'g': 7, 'g#': 8, 'a-': 8, 'a': 9,
+            'a#': 10, 'b-': 10, 'b': 11, 'b#': 0
+        }
+        
         for pc in classes1:
-            if 0 <= pc < 12:
+            if isinstance(pc, str) and pc.lower() in pitch_map:
+                pc_int = pitch_map[pc.lower()]
+                if 0 <= pc_int < 12:
+                    hist1[pc_int] += 1
+            elif isinstance(pc, int) and 0 <= pc < 12:
                 hist1[pc] += 1
         
         for pc in classes2:
-            if 0 <= pc < 12:
+            if isinstance(pc, str) and pc.lower() in pitch_map:
+                pc_int = pitch_map[pc.lower()]
+                if 0 <= pc_int < 12:
+                    hist2[pc_int] += 1
+            elif isinstance(pc, int) and 0 <= pc < 12:
                 hist2[pc] += 1
         
         # Normalize histograms

@@ -1,0 +1,48 @@
+{
+  "summary": {
+    "total_files": 84,
+    "successful_files": 84,
+    "success_rate": 1.0,
+    "unique_composers": 8,
+    "unique_keys": 1,
+    "unique_times": 1
+  },
+  "composers": [
+    "Arensky, Anton",
+    "Alfv&eacute;n, Hugo",
+    "Adam, Adolphe",
+    "Atterbert, Kurt",
+    "Auric, Georges",
+    "Aubert, Louis",
+    "Albéniz, Isaac",
+    "Auber, Daniel-François-Esprit"
+  ],
+  "key_signatures": [
+    "C"
+  ],
+  "time_signatures": [
+    "4/4"
+  ],
+  "feature_statistics": {
+    "tempo": {
+      "min": -0.9148568328051578,
+      "max": 2.2555128074330537,
+      "mean": 4.295505750037808e-18
+    },
+    "loudness": {
+      "min": -2.1205164550758155,
+      "max": 3.302738103435051,
+      "mean": 9.507420479200269e-18
+    },
+    "note_density": {
+      "min": -1.7204518213724314,
+      "max": 2.9664847928496605,
+      "mean": 2.816860501467101e-17
+    },
+    "melodic_range": {
+      "min": -4.137258938935854,
+      "max": 0.6704648873374309,
+      "mean": 3.894867232966974e-17
+    }
+  }
+}
