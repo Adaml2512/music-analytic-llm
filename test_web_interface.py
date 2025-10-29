@@ -56,8 +56,8 @@ def upload_file():
         results = {
             'uploaded_file': {
                 'filename': filename,
-                'composer': 'Test Composer',
-                'title': 'Test Piece',
+                'composer': 'Rachmaninoff, Serge',
+                'title': 'Concerto No. 1 in F Sharp Minor',
                 'tempo': 120.0,
                 'loudness': 4.5,
                 'note_density': 5.2,
@@ -158,4 +158,4 @@ if __name__ == '__main__':
     print("🎭 Running in test mode with mock data")
     print("=" * 50)
     
-    app.run(debug=True, host='0.0.0.0', port=3000)
+    app.run(debug=True, host='0.0.0.0', port=3030)

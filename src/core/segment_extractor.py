@@ -217,14 +217,9 @@ class SegmentExtractor:
         avg_duration = sum(durations) / len(durations) if durations else 1.0
         features['tempo'] = max(60.0, min(200.0, 120.0 / avg_duration))
         
-        # Loudness features (pitch-based)
-        if valid_pitches:
-            pitch_loudness = [min(1.0, p / 100.0) * 8 for p in valid_pitches]
-            features['average_loudness'] = sum(pitch_loudness) / len(pitch_loudness)
-            features['loudness_variance'] = self._calculate_variance(pitch_loudness)
-        else:
-            features['average_loudness'] = 4.0
-            features['loudness_variance'] = 0.0
+        # Skip loudness features since Kern files don't contain dynamic markings
+        features['average_loudness'] = 4.0  # Default middle value
+        features['loudness_variance'] = 0.0  # No variance without dynamics
         
         # Note density (notes per unit time)
         total_duration = sum(durations)
@@ -232,7 +227,8 @@ class SegmentExtractor:
         
         # Melodic range
         if valid_pitches:
-            features['melodic_range'] = max(valid_pitches) - min(valid_pitches)
+            melodic_range = max(valid_pitches) - min(valid_pitches)
+            features['melodic_range'] = max(0.0, melodic_range)  # Ensure never negative
         else:
             features['melodic_range'] = 0.0
         

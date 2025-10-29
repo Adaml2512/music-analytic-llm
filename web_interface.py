@@ -41,6 +41,8 @@ def load_analyzer():
             try:
                 analyzer = MusicAnalyzer("results", AnalysisConfig())
                 results = analyzer.load_results(str(results_file))
+                # IMPORTANT: Set the features_list so similarity analysis works
+                analyzer.features_list = results.features
                 print(f"✅ Loaded {len(results.features)} features successfully")
             except Exception as e:
                 print(f"❌ Error loading results: {e}")
@@ -81,17 +83,19 @@ def upload_file():
         
         # Analyze uploaded file
         print(f"🔍 Analyzing uploaded file: {filename}")
-        uploaded_features = analyzer.analyze_file(filepath)
+        uploaded_features = analyzer._process_single_file(Path(filepath))
         
-        if not uploaded_features:
+        if not uploaded_features or uploaded_features.processing_errors:
             return jsonify({'error': 'Failed to analyze uploaded file'}), 500
         
-        # Find similar pieces
+        # Find similar pieces using the similarity analyzer directly
         print("🔍 Finding similar pieces...")
-        similar_pieces = analyzer.find_similar_pieces(
-            filepath, 
-            top_k=10, 
-            analysis_type="spatial"
+        candidates = analyzer.features_list
+        similar_pieces = analyzer.similarity_analyzer.find_most_similar(
+            uploaded_features,
+            candidates,
+            analysis_type="spatial",
+            top_k=10
         )
         
         # Prepare results
@@ -100,28 +104,55 @@ def upload_file():
                 'filename': filename,
                 'composer': uploaded_features.composer,
                 'title': uploaded_features.title,
-                'tempo': uploaded_features.tempo_estimate,
-                'loudness': uploaded_features.average_loudness,
+                'key_signature': uploaded_features.key_signature,
+                'time_signature': uploaded_features.time_signature,
                 'note_density': uploaded_features.note_density,
                 'melodic_range': uploaded_features.melodic_range,
-                'rhythmic_complexity': uploaded_features.rhythmic_complexity
+                'rhythmic_complexity': uploaded_features.rhythmic_complexity,
+                'structural_features': {
+                    'passage_count': len(uploaded_features.structural_features.passages) if uploaded_features.structural_features else 0,
+                    'melodic_contour_length': len(uploaded_features.structural_features.melodic_contour) if uploaded_features.structural_features else 0,
+                    'repetition_patterns': len(uploaded_features.structural_features.repetition_patterns) if uploaded_features.structural_features else 0
+                }
             },
             'similar_pieces': []
         }
         
-        for piece, similarity_data in similar_pieces:
+        for piece, similarity_result in similar_pieces:
+            # Ensure similarity values are real numbers
+            overall_similarity = similarity_result.overall_similarity
+            if isinstance(overall_similarity, complex):
+                overall_similarity = overall_similarity.real
+            
+            confidence_score = similarity_result.confidence_score
+            if isinstance(confidence_score, complex):
+                confidence_score = confidence_score.real
+            
+            # Ensure breakdown values are real numbers
+            breakdown = {}
+            for key, value in similarity_result.similarity_breakdown.items():
+                if isinstance(value, complex):
+                    breakdown[key] = value.real
+                else:
+                    breakdown[key] = value
+            
             results['similar_pieces'].append({
                 'file_id': piece.file_id,
                 'composer': piece.composer,
                 'title': piece.title,
-                'similarity': similarity_data['similarity'],
-                'confidence': similarity_data['confidence'],
-                'tempo': piece.tempo_estimate,
-                'loudness': piece.average_loudness,
+                'similarity': overall_similarity,
+                'confidence': confidence_score,
+                'key_signature': piece.key_signature,
+                'time_signature': piece.time_signature,
                 'note_density': piece.note_density,
                 'melodic_range': piece.melodic_range,
                 'rhythmic_complexity': piece.rhythmic_complexity,
-                'breakdown': similarity_data.get('breakdown', {})
+                'structural_features': {
+                    'passage_count': len(piece.structural_features.passages) if piece.structural_features else 0,
+                    'melodic_contour_length': len(piece.structural_features.melodic_contour) if piece.structural_features else 0,
+                    'repetition_patterns': len(piece.structural_features.repetition_patterns) if piece.structural_features else 0
+                },
+                'breakdown': breakdown
             })
         
         # Clean up uploaded file
@@ -138,7 +169,7 @@ def status():
     """Check if analyzer is loaded and ready."""
     return jsonify({
         'analyzer_loaded': analyzer is not None,
-        'total_files': len(analyzer.features) if analyzer else 0
+        'total_files': len(analyzer.features_list) if analyzer else 0
     })
 
 @app.route('/sample')
@@ -162,6 +193,14 @@ if __name__ == '__main__':
     print("🎵 ScoreSense Web Interface")
     print("=" * 40)
     print("🚀 Starting web server...")
+    
+    # Load analyzer on startup
+    print("🔄 Loading analyzer on startup...")
+    if load_analyzer():
+        print("✅ Analyzer loaded successfully")
+    else:
+        print("❌ Failed to load analyzer")
+    
     print("📱 Open your browser to: http://localhost:3000")
     print("=" * 40)
     

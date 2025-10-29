@@ -494,12 +494,12 @@
                 <p><strong>Composer:</strong> ${data.uploaded_file.composer}</p>
                 <div class="file-info">
                     <div class="info-item">
-                        <div class="label">Tempo</div>
-                        <div class="value">${data.uploaded_file.tempo.toFixed(1)} BPM</div>
+                        <div class="label">Key Signature</div>
+                        <div class="value">${data.uploaded_file.key_signature}</div>
                     </div>
                     <div class="info-item">
-                        <div class="label">Loudness</div>
-                        <div class="value">${data.uploaded_file.loudness.toFixed(2)}</div>
+                        <div class="label">Time Signature</div>
+                        <div class="value">${data.uploaded_file.time_signature}</div>
                     </div>
                     <div class="info-item">
                         <div class="label">Note Density</div>
@@ -507,11 +507,23 @@
                     </div>
                     <div class="info-item">
                         <div class="label">Melodic Range</div>
-                        <div class="value">${data.uploaded_file.melodic_range.toFixed(1)}</div>
+                        <div class="value">${data.uploaded_file.melodic_range.toFixed(1)} semitones</div>
                     </div>
                     <div class="info-item">
                         <div class="label">Rhythmic Complexity</div>
                         <div class="value">${data.uploaded_file.rhythmic_complexity.toFixed(2)}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Passages</div>
+                        <div class="value">${data.uploaded_file.structural_features.passage_count}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Melodic Contour</div>
+                        <div class="value">${data.uploaded_file.structural_features.melodic_contour_length} steps</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Repetition Patterns</div>
+                        <div class="value">${data.uploaded_file.structural_features.repetition_patterns}</div>
                     </div>
                 </div>
             `;
@@ -563,12 +575,12 @@
                         <div class="piece-composer">by ${piece.composer}</div>
                         <div class="piece-details">
                             <div class="detail-item">
-                                <div class="label">Tempo</div>
-                                <div class="value">${piece.tempo.toFixed(1)} BPM</div>
+                                <div class="label">Key Signature</div>
+                                <div class="value">${piece.key_signature}</div>
                             </div>
                             <div class="detail-item">
-                                <div class="label">Loudness</div>
-                                <div class="value">${piece.loudness.toFixed(2)}</div>
+                                <div class="label">Time Signature</div>
+                                <div class="value">${piece.time_signature}</div>
                             </div>
                             <div class="detail-item">
                                 <div class="label">Note Density</div>
@@ -576,7 +588,23 @@
                             </div>
                             <div class="detail-item">
                                 <div class="label">Melodic Range</div>
-                                <div class="value">${piece.melodic_range.toFixed(1)}</div>
+                                <div class="value">${piece.melodic_range.toFixed(1)} semitones</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Rhythmic Complexity</div>
+                                <div class="value">${piece.rhythmic_complexity.toFixed(2)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Passages</div>
+                                <div class="value">${piece.structural_features.passage_count}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Melodic Contour</div>
+                                <div class="value">${piece.structural_features.melodic_contour_length} steps</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Repetition Patterns</div>
+                                <div class="value">${piece.structural_features.repetition_patterns}</div>
                             </div>
                             <div class="detail-item">
                                 <div class="label">Confidence</div>

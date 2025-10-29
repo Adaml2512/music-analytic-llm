@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 from .data_models import MusicFeatures, AnalysisConfig
+from .structural_analyzer import StructuralAnalyzer
 
 
 class KernParser:
@@ -14,21 +15,28 @@ class KernParser:
     
     def __init__(self, config: Optional[AnalysisConfig] = None):
         self.config = config or AnalysisConfig()
+        self.structural_analyzer = StructuralAnalyzer()
         
         # Dynamic markings to loudness mapping
         self.dynamic_markings = {
             'ppp': 1, 'pp': 2, 'p': 3, 'mp': 4, 'mf': 5, 'f': 6, 'ff': 7, 'fff': 8
         }
         
-        # Note duration to relative duration mapping
+        # Note duration to relative duration mapping (Kern specification)
         self.duration_map = {
-            '1': 4.0,    # whole noteeach  how y
+            '0': 8.0,    # breve
+            '1': 4.0,    # whole note
             '2': 2.0,    # half note
+            '3': 1.33,   # half-note triplet
             '4': 1.0,    # quarter note
+            '6': 0.67,   # quarter-note triplet
             '8': 0.5,    # eighth note
+            '12': 0.33,  # eighth-note triplet
             '16': 0.25,  # sixteenth note
+            '24': 0.17,  # sixteenth-note triplet
             '32': 0.125, # thirty-second note
-            '64': 0.0625 # sixty-fourth note
+            '64': 0.0625, # sixty-fourth note
+            '128': 0.03125 # one-hundred and twenty-eighth note
         }
         
         # Pitch class to MIDI note number mapping (C4 = 60)
@@ -118,7 +126,8 @@ class KernParser:
         """Extract music lines efficiently."""
         music_lines = []
         for line in lines[start_idx + 1:]:
-            if line.strip() and not line.startswith('!') and not line.startswith('*'):
+            if line.strip() and not line.startswith('!'):
+                # Include all lines except comments, including metadata lines
                 music_lines.append(line)
         return music_lines
     
@@ -134,14 +143,12 @@ class KernParser:
             time_signature=self._extract_time_signature(music_lines)
         )
         
-        # Extract features based on config
-        if self.config.extract_tempo:
-            features.tempo_estimate = self._estimate_tempo(features.time_signature, music_lines)
+        # Skip tempo estimation since it's not factual Kern data
+        features.tempo_estimate = 0.0  # Not applicable
         
-        if self.config.extract_loudness:
-            loudness_data = self._extract_loudness_features(music_lines)
-            features.average_loudness = loudness_data['average']
-            features.loudness_variance = loudness_data['variance']
+        # Skip loudness features since Kern files don't contain dynamic markings
+        features.average_loudness = 0.0  # Not applicable
+        features.loudness_variance = 0.0  # Not applicable
         
         if self.config.extract_rhythm:
             features.note_density = self._calculate_note_density(music_lines)
@@ -153,8 +160,13 @@ class KernParser:
             features.pitch_classes = self._extract_pitch_classes(music_lines)
             features.intervals = self._calculate_intervals(music_lines)
         
-        if self.config.extract_loudness:
-            features.dynamic_markings = self._extract_dynamic_markings(music_lines)
+        # Skip dynamic markings since Kern files don't contain them
+        features.dynamic_markings = []
+        
+        # Perform structural analysis
+        features.structural_features = self.structural_analyzer.analyze_structure(
+            music_lines, features.key_signature, features.time_signature
+        )
         
         # Count total features
         features.feature_count = len(features.get_feature_vector())
@@ -163,18 +175,30 @@ class KernParser:
     
     def _extract_key_signature(self, music_lines: List[str]) -> str:
         """Extract key signature from *k[] markers."""
-        # Look in the original lines for key signature
+        # Look for key signature markers
         for line in music_lines:
             if line.startswith('*k[') and line.endswith(']'):
-                return line[3:-1]
-        return "C"
+                key_content = line[3:-1]
+                # Parse key signature content
+                if not key_content:
+                    return 'C'  # No sharps/flats = C major
+                return key_content
+            elif line.startswith('*k') and not line.startswith('*kern'):
+                # Handle cases like *k[f#c#] or *k[b-e-]
+                key_content = line[2:]
+                if key_content.startswith('[') and key_content.endswith(']'):
+                    key_content = key_content[1:-1]
+                return key_content if key_content else 'C'
+        return 'C'  # Default to C major
     
     def _extract_time_signature(self, music_lines: List[str]) -> str:
         """Extract time signature from *M markers."""
         for line in music_lines:
             if line.startswith('*M') and '/' in line:
-                return line[2:]
-        return "4/4"
+                # Extract time signature like *M4/4 or *M6/8
+                time_sig = line[2:]
+                return time_sig
+        return "4/4"  # Default to 4/4
     
     def _estimate_tempo(self, time_signature: str, music_lines: List[str]) -> float:
         """Estimate tempo based on note density, rhythm patterns, and time signature."""
@@ -213,51 +237,63 @@ class KernParser:
         if note_count == 0:
             return 120.0  # Default tempo
         
-        # Calculate tempo based on multiple factors
-        base_tempo = 120.0
-        
-        # Factor 1: Note density (notes per measure)
+        # Calculate tempo based on note density and rhythm patterns
         measures = sum(1 for line in music_lines if line.strip() == '=')
+        
         if measures > 0:
             notes_per_measure = note_count / measures
-            if notes_per_measure > 8:  # Very dense
-                tempo_multiplier = 1.4
+            avg_duration = total_duration / note_count
+            
+            # Estimate tempo based on note density and average duration
+            # More notes per measure typically indicates faster tempo
+            # Shorter average duration also indicates faster tempo
+            
+            if notes_per_measure > 8:  # Very dense - likely fast
+                if avg_duration < 0.5:  # Very short notes
+                    estimated_tempo = 160.0
+                elif avg_duration < 1.0:  # Short notes
+                    estimated_tempo = 140.0
+                else:
+                    estimated_tempo = 120.0
             elif notes_per_measure > 6:  # Dense
-                tempo_multiplier = 1.2
+                if avg_duration < 0.5:
+                    estimated_tempo = 140.0
+                elif avg_duration < 1.0:
+                    estimated_tempo = 120.0
+                else:
+                    estimated_tempo = 100.0
             elif notes_per_measure > 4:  # Moderate
-                tempo_multiplier = 1.0
+                if avg_duration < 0.5:
+                    estimated_tempo = 120.0
+                elif avg_duration < 1.0:
+                    estimated_tempo = 100.0
+                else:
+                    estimated_tempo = 80.0
             elif notes_per_measure > 2:  # Sparse
-                tempo_multiplier = 0.8
-            else:  # Very sparse
-                tempo_multiplier = 0.6
+                if avg_duration < 1.0:
+                    estimated_tempo = 100.0
+                else:
+                    estimated_tempo = 80.0
+            else:  # Very sparse - likely slow
+                estimated_tempo = 60.0
         else:
-            tempo_multiplier = 1.0
+            # Fallback based on average duration
+            avg_duration = total_duration / note_count
+            if avg_duration < 0.5:
+                estimated_tempo = 120.0
+            elif avg_duration < 1.0:
+                estimated_tempo = 100.0
+            else:
+                estimated_tempo = 80.0
         
-        # Factor 2: Rhythm complexity (ratio of short to long notes)
-        if long_notes > 0:
-            rhythm_ratio = short_notes / long_notes
-            if rhythm_ratio > 3:  # Mostly short notes - likely fast
-                tempo_multiplier *= 1.3
-            elif rhythm_ratio < 0.5:  # Mostly long notes - likely slow
-                tempo_multiplier *= 0.7
-        
-        # Factor 3: Time signature adjustment
+        # Adjust for time signature
         if denominator == 2:  # Cut time - typically faster
-            tempo_multiplier *= 1.2
+            estimated_tempo *= 1.1
         elif denominator == 8:  # Compound time - typically moderate
-            tempo_multiplier *= 0.9
-        
-        # Factor 4: Average note duration
-        avg_duration = total_duration / note_count
-        if avg_duration < 0.5:  # Very short notes
-            tempo_multiplier *= 1.2
-        elif avg_duration > 2.0:  # Very long notes
-            tempo_multiplier *= 0.8
-        
-        estimated_tempo = base_tempo * tempo_multiplier
+            estimated_tempo *= 0.95
         
         # Clamp to reasonable tempo range
-        return max(60.0, min(200.0, estimated_tempo))
+        return max(60.0, min(180.0, estimated_tempo))
     
     def _find_explicit_tempo(self, music_lines: List[str]) -> float:
         """Look for explicit tempo markings in the music data."""
@@ -373,7 +409,14 @@ class KernParser:
         if len(pitches) < 2:
             return 0.0
         
-        return max(pitches) - min(pitches)
+        # Ensure we have valid pitches
+        valid_pitches = [p for p in pitches if p > 0]
+        if len(valid_pitches) < 2:
+            return 0.0
+        
+        melodic_range = max(valid_pitches) - min(valid_pitches)
+        # Ensure melodic range is never negative (shouldn't happen, but safety check)
+        return max(0.0, melodic_range)
     
     def _calculate_rhythmic_complexity(self, music_lines: List[str]) -> float:
         """Calculate rhythmic complexity efficiently."""

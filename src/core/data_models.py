@@ -71,6 +71,47 @@ class AnalysisConfig:
 
 
 @dataclass
+class MusicalPassage:
+    """Represents a musical passage (sequence of notes)."""
+    notes: List[str]  # Note names (e.g., ['c4', 'd4', 'e4'])
+    durations: List[float]  # Corresponding durations
+    pitches: List[int]  # MIDI pitch numbers
+    intervals: List[int]  # Melodic intervals between consecutive notes
+    total_duration: float  # Total duration of the passage
+    passage_id: str  # Unique identifier
+    measure_position: int  # Which measure this passage starts in
+    
+    def get_signature(self) -> str:
+        """Get a signature for this passage for comparison."""
+        # Create a signature based on note sequence and rhythm pattern
+        note_pattern = "".join([note.split()[0] for note in self.notes])
+        rhythm_pattern = "".join([str(int(d * 4)) for d in self.durations])  # Convert to quarter note units
+        return f"{note_pattern}|{rhythm_pattern}"
+    
+    def get_interval_pattern(self) -> List[int]:
+        """Get the interval pattern of this passage."""
+        return self.intervals.copy()
+    
+    def get_rhythm_pattern(self) -> List[float]:
+        """Get the rhythm pattern of this passage."""
+        return self.durations.copy()
+
+
+@dataclass
+class StructuralFeatures:
+    """Container for structural analysis features."""
+    key_signature: str
+    time_signature: str
+    passages: List[MusicalPassage]  # Extracted passages
+    note_sequences: List[List[str]]  # All note sequences of different lengths
+    duration_patterns: List[List[float]]  # Corresponding duration patterns
+    melodic_contour: List[int]  # Overall melodic contour
+    harmonic_progression: List[str]  # Chord progressions (if detectable)
+    phrase_boundaries: List[int]  # Positions where phrases end
+    repetition_patterns: Dict[str, int]  # Repeated passages and their frequency
+
+
+@dataclass
 class MusicFeatures:
     """Container for extracted music features."""
     # File identification
@@ -98,6 +139,9 @@ class MusicFeatures:
     note_durations: List[str] = field(default_factory=list)
     pitch_classes: List[str] = field(default_factory=list)
     intervals: List[int] = field(default_factory=list)
+    
+    # Structural features
+    structural_features: Optional[StructuralFeatures] = None
     
     # Extended features (for future use)
     harmonic_features: Dict[str, Any] = field(default_factory=dict)
@@ -143,24 +187,52 @@ class MusicFeatures:
     
     def get_feature_vector(self) -> List[float]:
         """Get numerical feature vector for ML training."""
-        return [
-            self.tempo_estimate,
-            self.average_loudness,
-            self.loudness_variance,
+        vector = [
             self.note_density,
             self.melodic_range,
             self.rhythmic_complexity
         ]
+        
+        # Add structural features if available
+        if self.structural_features:
+            # Add passage count
+            vector.append(len(self.structural_features.passages))
+            
+            # Add melodic contour complexity
+            if self.structural_features.melodic_contour:
+                contour_variance = self._calculate_variance(self.structural_features.melodic_contour)
+                vector.append(contour_variance)
+            else:
+                vector.append(0.0)
+            
+            # Add repetition ratio
+            total_passages = len(self.structural_features.passages)
+            unique_passages = len(self.structural_features.repetition_patterns)
+            repetition_ratio = unique_passages / max(total_passages, 1)
+            vector.append(repetition_ratio)
+        else:
+            vector.extend([0.0, 0.0, 0.0])  # Default values
+        
+        return vector
+    
+    def _calculate_variance(self, values: List[int]) -> float:
+        """Calculate variance of a list of values."""
+        if len(values) < 2:
+            return 0.0
+        
+        mean = sum(values) / len(values)
+        variance = sum((x - mean) ** 2 for x in values) / len(values)
+        return variance
     
     def get_feature_names(self) -> List[str]:
         """Get feature names corresponding to feature vector."""
         return [
-            'tempo_estimate',
-            'average_loudness',
-            'loudness_variance',
             'note_density',
             'melodic_range',
-            'rhythmic_complexity'
+            'rhythmic_complexity',
+            'passage_count',
+            'melodic_contour_variance',
+            'repetition_ratio'
         ]
 
 

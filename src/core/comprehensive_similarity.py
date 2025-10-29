@@ -11,6 +11,7 @@ from .data_models import MusicFeatures
 from .segment_extractor import SegmentExtractor, MelodySegment
 from .alignment_similarity import AlignmentSimilarity, AlignmentResult
 from .spatial_similarity import SpatialSimilarityCalculator, SpatialSimilarityResult
+from .structural_similarity import StructuralSimilarityAnalyzer, StructuralSimilarityResult
 
 
 @dataclass
@@ -20,9 +21,10 @@ class ComprehensiveSimilarityResult:
     spatial_similarity: SpatialSimilarityResult
     alignment_similarity: Optional[AlignmentResult]
     segment_similarity: Optional[float]
-    similarity_breakdown: Dict[str, float]
-    analysis_method: str
-    confidence_score: float
+    structural_similarity: Optional[StructuralSimilarityResult] = None
+    similarity_breakdown: Dict[str, float] = None
+    analysis_method: str = "comprehensive"
+    confidence_score: float = 0.5
 
 
 class ComprehensiveSimilarityAnalyzer:
@@ -45,6 +47,7 @@ class ComprehensiveSimilarityAnalyzer:
         self.segment_extractor = SegmentExtractor()
         self.alignment_similarity = AlignmentSimilarity()
         self.spatial_calculator = SpatialSimilarityCalculator(spatial_weights)
+        self.structural_analyzer = StructuralSimilarityAnalyzer()
         self.use_segments = use_segments
         self.segment_length = segment_length
         
@@ -85,6 +88,8 @@ class ComprehensiveSimilarityAnalyzer:
             return self._alignment_analysis(features1, features2)
         elif analysis_type == "segment":
             return self._segment_analysis(features1, features2)
+        elif analysis_type == "structural":
+            return self._structural_analysis(features1, features2)
         else:
             raise ValueError(f"Unknown analysis type: {analysis_type}")
     
@@ -122,9 +127,12 @@ class ComprehensiveSimilarityAnalyzer:
             except Exception as e:
                 print(f"Warning: Could not perform segment analysis: {e}")
         
+        # Perform structural analysis
+        structural_result = self.structural_analyzer.analyze_similarity(features1, features2)
+        
         # Calculate overall similarity
         overall_similarity = self._calculate_overall_similarity(
-            spatial_result, alignment_result, segment_similarity
+            spatial_result, alignment_result, segment_similarity, structural_result
         )
         
         # Calculate confidence score
@@ -139,7 +147,12 @@ class ComprehensiveSimilarityAnalyzer:
             'loudness_similarity': spatial_result.loudness_similarity,
             'rhythm_similarity': spatial_result.rhythm_similarity,
             'melodic_similarity': spatial_result.melodic_similarity,
-            'structural_similarity': spatial_result.structural_similarity
+            'structural_similarity': spatial_result.structural_similarity,
+            'passage_similarity': structural_result.passage_similarity,
+            'melodic_contour_similarity': structural_result.melodic_contour_similarity,
+            'repetition_pattern_similarity': structural_result.repetition_pattern_similarity,
+            'key_signature_match': 1.0 if structural_result.key_signature_match else 0.0,
+            'time_signature_match': 1.0 if structural_result.time_signature_match else 0.0
         }
         
         if alignment_result:
@@ -156,6 +169,7 @@ class ComprehensiveSimilarityAnalyzer:
             spatial_similarity=spatial_result,
             alignment_similarity=alignment_result,
             segment_similarity=segment_similarity,
+            structural_similarity=structural_result,
             similarity_breakdown=breakdown,
             analysis_method="comprehensive",
             confidence_score=confidence
@@ -284,23 +298,29 @@ class ComprehensiveSimilarityAnalyzer:
     def _calculate_overall_similarity(self, 
                                     spatial_result: SpatialSimilarityResult,
                                     alignment_result: Optional[AlignmentResult],
-                                    segment_similarity: Optional[float]) -> float:
+                                    segment_similarity: Optional[float],
+                                    structural_result: Optional[StructuralSimilarityResult] = None) -> float:
         """Calculate overall similarity from all components."""
         components = []
         weights = []
         
         # Spatial similarity (always available)
         components.append(spatial_result.overall_similarity)
-        weights.append(0.4)
+        weights.append(0.3)
         
         # Alignment similarity (if available)
         if alignment_result:
             components.append(alignment_result.similarity_score)
-            weights.append(0.4)
+            weights.append(0.3)
         
         # Segment similarity (if available)
         if segment_similarity is not None:
             components.append(segment_similarity)
+            weights.append(0.2)
+        
+        # Structural similarity (if available)
+        if structural_result:
+            components.append(structural_result.overall_similarity)
             weights.append(0.2)
         
         # Normalize weights
@@ -310,6 +330,10 @@ class ComprehensiveSimilarityAnalyzer:
         
         # Calculate weighted average
         overall_similarity = sum(c * w for c, w in zip(components, weights))
+        
+        # Ensure the result is a real number
+        if isinstance(overall_similarity, complex):
+            overall_similarity = overall_similarity.real
         
         return overall_similarity
     
@@ -357,6 +381,11 @@ class ComprehensiveSimilarityAnalyzer:
             
             try:
                 similarity = self.analyze_similarity(target, candidate, analysis_type)
+                # Ensure similarity values are real numbers
+                if isinstance(similarity.overall_similarity, complex):
+                    similarity.overall_similarity = similarity.overall_similarity.real
+                if isinstance(similarity.confidence_score, complex):
+                    similarity.confidence_score = similarity.confidence_score.real
                 similarities.append((candidate, similarity))
             except Exception as e:
                 print(f"Warning: Could not analyze similarity with {candidate}: {e}")
@@ -442,3 +471,28 @@ class ComprehensiveSimilarityAnalyzer:
             'total_pairs': len(similarities),
             'analysis_type': analysis_type
         }
+    
+    def _structural_analysis(self, features1: MusicFeatures, 
+                           features2: MusicFeatures) -> ComprehensiveSimilarityResult:
+        """Perform structural similarity analysis only."""
+        structural_result = self.structural_analyzer.analyze_similarity(features1, features2)
+        
+        breakdown = {
+            'structural_similarity': structural_result.overall_similarity,
+            'passage_similarity': structural_result.passage_similarity,
+            'melodic_contour_similarity': structural_result.melodic_contour_similarity,
+            'repetition_pattern_similarity': structural_result.repetition_pattern_similarity,
+            'key_signature_match': 1.0 if structural_result.key_signature_match else 0.0,
+            'time_signature_match': 1.0 if structural_result.time_signature_match else 0.0
+        }
+        
+        return ComprehensiveSimilarityResult(
+            overall_similarity=structural_result.overall_similarity,
+            spatial_similarity=None,
+            alignment_similarity=None,
+            segment_similarity=None,
+            structural_similarity=structural_result,
+            similarity_breakdown=breakdown,
+            analysis_method="structural",
+            confidence_score=0.9  # High confidence for structural analysis
+        )
