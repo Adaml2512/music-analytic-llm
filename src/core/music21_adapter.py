@@ -18,6 +18,11 @@ class Music21Adapter:
         file_id = Path(file_path).stem
 
         try:
+            # Extract metadata from file first (composer, title)
+            metadata = self._extract_metadata(file_path)
+            composer = metadata.get('COM', 'Unknown')
+            title = metadata.get('OTL', 'Unknown')
+
             # Import inside to avoid hard dependency when disabled
             from music21 import converter, meter, repeat, interval
 
@@ -47,6 +52,8 @@ class Music21Adapter:
             features = MusicFeatures(
                 file_path=file_path,
                 file_id=file_id,
+                composer=composer,
+                title=title,
                 key_signature=key_signature,
                 time_signature=time_signature,
             )
@@ -144,6 +151,50 @@ class Music21Adapter:
                 processing_errors=[str(e)],
                 extraction_time=time.time() - start_time,
             )
+
+    def _extract_metadata(self, file_path: str) -> Dict[str, str]:
+        """Extract metadata (composer, title) from Humdrum file."""
+        metadata = {}
+        fields = ['COM', 'OTL', 'CDT', 'CNT', 'ACO', 'title1', 'title2']
+        
+        # Try multiple encodings
+        encodings = ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1']
+        content = None
+        
+        for encoding in encodings:
+            try:
+                with open(file_path, 'r', encoding=encoding) as f:
+                    content = f.read()
+                    break
+            except (UnicodeDecodeError, IOError):
+                continue
+        
+        if content is None:
+            return metadata
+        
+        # Extract metadata from lines starting with !!!
+        for line in content.split('\n'):
+            line = line.strip()
+            if line.startswith('!!!'):
+                for field in fields:
+                    if line.startswith(f'!!!{field}:'):
+                        # Extract value after the colon
+                        value = line.split(':', 1)[1].strip() if ':' in line else ''
+                        if value:
+                            metadata[field] = value
+                        break
+        
+        # If OTL is missing, try to construct title from title1 and title2
+        if 'OTL' not in metadata or not metadata['OTL']:
+            title_parts = []
+            if 'title1' in metadata and metadata['title1']:
+                title_parts.append(metadata['title1'])
+            if 'title2' in metadata and metadata['title2']:
+                title_parts.append(metadata['title2'])
+            if title_parts:
+                metadata['OTL'] = ': '.join(title_parts)
+        
+        return metadata
 
     def _compute_structural_features(self, score) -> StructuralFeatures:
         """Compute passages, melodic contour, and repetition patterns using music21."""

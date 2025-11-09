@@ -192,26 +192,51 @@ def segment_vectors_for_file(file_path: str, window: int = 8, step: int = 1) -> 
     return _extract_segment_vectors(file_path, window=window, step=step)
 
 
-def best_distance_from_vectors(a: List[SegmentVector], b: List[SegmentVector]) -> Tuple[float, Dict[str, Any]]:
-    """Return the best (minimum) distance between two sets of segment vectors and the matching pair."""
+def best_distance_from_vectors(a: List[SegmentVector], b: List[SegmentVector], weights: Dict[str, float] = None) -> Tuple[float, Dict[str, Any]]:
+    """Return the best (minimum) distance between two sets of segment vectors and the matching pair.
+    
+    Args:
+        weights: Optional dict with 'melody', 'rhythm', 'structure' keys (0.0-1.0 range).
+                 If provided, uses weighted category distances. If None, uses full vector distance.
+    """
     best_d = float('inf')
     best_pair: Tuple[SegmentVector, SegmentVector] | None = None
+    best_cats: Dict[str, float] | None = None
+    
     for sa in a:
-        va = sa.vector
         for sb in b:
-            d = _euclidean(va, sb.vector)
+            if weights is not None:
+                # Use weighted category distances
+                cats = category_distances(sa, sb)
+                # Compute weighted overall distance
+                # If weight is 0, exclude that category; otherwise weight by priority
+                total_weight = sum(w for k, w in weights.items() if w > 0)
+                if total_weight == 0:
+                    continue  # All weights are 0, skip
+                weighted_d = sum(cats[k] * weights.get(k, 0) for k in ['melody', 'rhythm', 'structure'] if weights.get(k, 0) > 0) / total_weight
+                d = weighted_d
+            else:
+                # Use full vector distance
+                d = _euclidean(sa.vector, sb.vector)
+                cats = None
+            
             if d < best_d:
                 best_d = d
                 best_pair = (sa, sb)
+                best_cats = cats
+    
     if best_pair is None:
         return float('inf'), {}
     sa, sb = best_pair
-    return best_d, {
+    result = {
         'a': {'file': sa.file_path, 'start': sa.start_index, 'end': sa.end_index},
         'b': {'file': sb.file_path, 'start': sb.start_index, 'end': sb.end_index},
         'sa': sa,
         'sb': sb,
     }
+    if best_cats is not None:
+        result['cats'] = best_cats
+    return best_d, result
 
 
 def category_distances(sa: SegmentVector, sb: SegmentVector) -> Dict[str, float]:
@@ -237,15 +262,42 @@ def category_distances(sa: SegmentVector, sb: SegmentVector) -> Dict[str, float]
     # tail [ups, downs, flats, nPVI]
     va_tail = va[i_len_a + d_len_a:]
     vb_tail = vb[i_len_b + d_len_b:]
-    va_contour = va_tail[0:3]
-    vb_contour = vb_tail[0:3]
+    va_contour = va_tail[0:3] if len(va_tail) >= 3 else [0.0, 0.0, 0.0]
+    vb_contour = vb_tail[0:3] if len(vb_tail) >= 3 else [0.0, 0.0, 0.0]
     va_npvi = [va_tail[3]] if len(va_tail) >= 4 else [0.0]
     vb_npvi = [vb_tail[3]] if len(vb_tail) >= 4 else [0.0]
 
+    # Compute distances
     melody_d = _euclidean(va_intervals + va_contour, vb_intervals + vb_contour)
     rhythm_d = _euclidean(va_durations + va_npvi, vb_durations + vb_npvi)
-    structure_d = _euclidean(va_contour, vb_contour)
-
+    
+    # Enhanced structure distance: use contour ratios + interval statistics for more nuanced comparison
+    # Convert absolute counts to ratios to make comparison more meaningful
+    def contour_ratios(contour_counts: List[float]) -> List[float]:
+        """Convert absolute counts to ratios."""
+        total = sum(contour_counts) if sum(contour_counts) > 0 else 1.0
+        return [c / total for c in contour_counts]
+    
+    va_contour_ratios = contour_ratios(va_contour)
+    vb_contour_ratios = contour_ratios(vb_contour)
+    
+    # Add interval statistics for structure (range, mean absolute value)
+    def interval_stats(intervals: List[float]) -> List[float]:
+        """Compute interval statistics: range and mean absolute value."""
+        if not intervals:
+            return [0.0, 0.0]
+        abs_intervals = [abs(i) for i in intervals]
+        return [
+            max(abs_intervals) - min(abs_intervals) if abs_intervals else 0.0,  # range
+            sum(abs_intervals) / len(abs_intervals) if abs_intervals else 0.0  # mean absolute
+        ]
+    
+    va_interval_stats = interval_stats(va_intervals)
+    vb_interval_stats = interval_stats(vb_intervals)
+    
+    # Structure: contour ratios + interval statistics (captures shape and interval characteristics)
+    structure_d = _euclidean(va_contour_ratios + va_interval_stats, vb_contour_ratios + vb_interval_stats)
+    
     return {
         'melody': melody_d,
         'rhythm': rhythm_d,

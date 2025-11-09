@@ -12,6 +12,14 @@ from pathlib import Path
 from flask import Flask, render_template, request, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
 
+# Load environment variables from .env file
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    print("⚠️  python-dotenv not installed. Install with: pip install python-dotenv")
+    print("   Or set OPENAI_API_KEY environment variable manually.")
+
 # Add src to path
 sys.path.append(str(Path(__file__).parent / "src"))
 
@@ -20,6 +28,7 @@ from src.core.similarity_music21 import segment_vectors_for_file, best_distance_
 from src.core.music21_adapter import Music21Adapter
 from src.core.parser import KernParser
 from src.core.comprehensive_similarity import ComprehensiveSimilarityAnalyzer
+from src.core.ai_explanation import generate_explanation_safe
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
@@ -94,6 +103,14 @@ def upload_file():
         if not uploaded_features or uploaded_features.processing_errors:
             return jsonify({'error': 'Failed to analyze uploaded file'}), 500
         
+        # Get metric weights from request (default: 0.5 for all)
+        weights = {
+            'melody': float(request.form.get('melody_weight', 0.5)),
+            'rhythm': float(request.form.get('rhythm_weight', 0.5)),
+            'structure': float(request.form.get('structure_weight', 0.5)),
+        }
+        print(f"📊 Using metric weights: melody={weights['melody']}, rhythm={weights['rhythm']}, structure={weights['structure']}")
+        
         # Compute standardized similarity using cached segment vectors
         print("🔍 Comparing against database using cached music21 segment vectors...")
         uploaded_vecs = segment_vectors_for_file(str(Path(filepath)), window=8, step=1)
@@ -104,17 +121,28 @@ def upload_file():
                 if key not in candidate_vectors_cache:
                     candidate_vectors_cache[key] = segment_vectors_for_file(key, window=8, step=1)
                 cand_vecs = candidate_vectors_cache[key]
-                d, pair = best_distance_from_vectors(uploaded_vecs, cand_vecs)
+                d, pair = best_distance_from_vectors(uploaded_vecs, cand_vecs, weights=weights)
                 if d != float('inf'):
-                    # category distances
-                    sa = pair.pop('sa')
-                    sb = pair.pop('sb')
-                    cats = category_distances(sa, sb)
-                    distances.append((piece, {'distance': d, **pair, 'cats': cats}))
+                    # category distances are already in pair if weights were used
+                    if 'cats' not in pair:
+                        sa = pair.get('sa')
+                        sb = pair.get('sb')
+                        if sa and sb:
+                            pair['cats'] = category_distances(sa, sb)
+                    distances.append((piece, {'distance': d, **pair}))
             except Exception:
                 continue
         distances.sort(key=lambda x: x[1]['distance'])
-        top_matches = distances[:10]
+        # Filter out 100% similar matches (same file - distance = 0 or similarity = 1.0)
+        filtered_matches = []
+        for piece, match in distances:
+            d = float(match['distance'])
+            similarity_score = 1.0 / (1.0 + d)
+            # Skip if it's the same file (100% similar or very close to 100%)
+            if similarity_score >= 0.999 or d < 0.001:
+                continue
+            filtered_matches.append((piece, match))
+        top_matches = filtered_matches[:10]
         
         # Prepare results
         results = {
@@ -141,7 +169,6 @@ def upload_file():
             # Map distance to a similarity score in [0,1] to preserve UI expectations
             d = float(match['distance'])
             similarity_score = 1.0 / (1.0 + d)
-            confidence_score = similarity_score  # placeholder; could be refined
 
             # Ensure candidate features are parsed via music21 for accurate display
             cand_feats = candidate_features_cache.get(piece.file_path)
@@ -150,23 +177,56 @@ def upload_file():
                 candidate_features_cache[piece.file_path] = cand_feats
 
             cats = match.get('cats', {})
+            
+            # Always ensure category distances are computed for display
+            sa = match.get('sa')
+            sb = match.get('sb')
+            if sa and sb:
+                # Recompute to ensure we have fresh distances
+                cats = category_distances(sa, sb)
+                match['cats'] = cats
+                # Debug: log category distances with detailed info
+                print(f"🔍 Category distances for {piece.file_id} ({piece.title}):")
+                print(f"   Melody: {cats.get('melody', 0):.6f} -> similarity: {1/(1+cats.get('melody', 0)):.1%}")
+                print(f"   Rhythm: {cats.get('rhythm', 0):.6f} -> similarity: {1/(1+cats.get('rhythm', 0)):.1%}")
+                print(f"   Structure: {cats.get('structure', 0):.6f} -> similarity: {1/(1+cats.get('structure', 0)):.1%}")
+                print(f"   Segment A: start={sa.start_index}, end={sa.end_index}, intervals_len={sa.intervals_len}, durations_len={sa.durations_len}")
+                print(f"   Segment B: start={sb.start_index}, end={sb.end_index}, intervals_len={sb.intervals_len}, durations_len={sb.durations_len}")
+            else:
+                print(f"⚠️  WARNING: Missing segment vectors for {piece.file_id}")
+                print(f"   match keys: {list(match.keys())}")
+            
             # Convert distances to similarity-like scores per category
             def sim_from_dist(val: float) -> float:
-                return 1.0 / (1.0 + float(val))
+                if val is None or val == float('inf'):
+                    return 0.0
+                val = float(val)
+                # Standard conversion: similarity = 1 / (1 + distance)
+                # This gives a score in [0, 1] where higher = more similar
+                return 1.0 / (1.0 + val)
+
+            # Use actual category distances, not fallback to overall distance
+            rhythm_dist = cats.get('rhythm') if cats else None
+            melody_dist = cats.get('melody') if cats else None
+            structure_dist = cats.get('structure') if cats else None
+
+            # Validate distances are not None
+            if rhythm_dist is None or melody_dist is None or structure_dist is None:
+                print(f"⚠️  WARNING: Missing category distances for {piece.file_id}")
+                print(f"   cats={cats}, rhythm={rhythm_dist}, melody={melody_dist}, structure={structure_dist}")
 
             results['similar_pieces'].append({
                 'file_id': piece.file_id,
-                'composer': piece.composer,
-                'title': piece.title,
+                'composer': cand_feats.composer,  # Use re-parsed metadata from music21
+                'title': cand_feats.title,  # Use re-parsed metadata from music21
                 'distance': d,
                 'similarity': similarity_score,
-                'confidence': confidence_score,
                 'breakdown': {
                     'tempo_similarity': 0.0,
                     'loudness_similarity': 0.0,
-                    'rhythm_similarity': sim_from_dist(cats.get('rhythm', d)),
-                    'melodic_similarity': sim_from_dist(cats.get('melody', d)),
-                    'structural_similarity': sim_from_dist(cats.get('structure', d)),
+                    'rhythm_similarity': sim_from_dist(rhythm_dist) if rhythm_dist is not None else 0.0,
+                    'melodic_similarity': sim_from_dist(melody_dist) if melody_dist is not None else 0.0,
+                    'structural_similarity': sim_from_dist(structure_dist) if structure_dist is not None else 0.0,
                 },
                 'best_segment': {
                     'uploaded': match['a'],
@@ -183,6 +243,22 @@ def upload_file():
                     'repetition_patterns': len(cand_feats.structural_features.repetition_patterns) if cand_feats.structural_features else 0
                 }
             })
+        
+        # Generate AI explanation for the top result
+        if results['similar_pieces']:
+            print("🤖 Generating AI explanation for top result...")
+            top_result = results['similar_pieces'][0]
+            uploaded_info = {
+                'title': uploaded_features.title,
+                'composer': uploaded_features.composer
+            }
+            explanation = generate_explanation_safe(
+                uploaded_file=uploaded_info,
+                top_result=top_result,
+                metric_weights=weights
+            )
+            results['ai_explanation'] = explanation
+            print("✅ AI explanation generated")
         
         # Clean up uploaded file
         os.remove(filepath)
@@ -201,22 +277,6 @@ def status():
         'total_files': len(analyzer.features_list) if analyzer else 0
     })
 
-@app.route('/sample')
-def sample_files():
-    """Get list of sample files for testing."""
-    sample_dir = Path("Themes/a")
-    if sample_dir.exists():
-        sample_files = list(sample_dir.glob("*.thm"))[:10]  # First 10 files
-        return jsonify({
-            'sample_files': [
-                {
-                    'filename': f.name,
-                    'path': str(f)
-                }
-                for f in sample_files
-            ]
-        })
-    return jsonify({'sample_files': []})
 
 if __name__ == '__main__':
     print("🎵 ScoreSense Web Interface")

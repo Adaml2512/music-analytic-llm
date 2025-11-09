@@ -124,12 +124,83 @@
             margin-top: 30px;
         }
 
+        .results-main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .results-left {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .results-right {
+            position: sticky;
+            top: 20px;
+        }
+
         .uploaded-file {
             background: #e8f5e8;
             border-radius: 15px;
             padding: 25px;
-            margin-bottom: 30px;
             border-left: 5px solid #28a745;
+        }
+
+        .most-similar {
+            background: #fff3cd;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .most-similar h3 {
+            color: #856404;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .ai-explanation {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 1200px) {
+            .results-main {
+                grid-template-columns: 1fr;
+            }
+            .results-right {
+                position: static;
+            }
+        }
+
+        .ai-explanation h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ai-explanation-content {
+            color: #495057;
+            line-height: 1.8;
+            font-size: 1.05em;
+            white-space: pre-wrap;
+        }
+
+        .ai-explanation-error {
+            color: #721c24;
+            background: #f8d7da;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #f5c6cb;
         }
 
         .uploaded-file h3 {
@@ -300,34 +371,95 @@
             100% { transform: rotate(360deg); }
         }
 
-        .sample-files {
-            margin-top: 20px;
-            padding: 20px;
+        .metric-priority-section {
             background: #f8f9fa;
-            border-radius: 10px;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 2px solid #dee2e6;
         }
 
-        .sample-files h4 {
+        .metric-priority-section h3 {
             color: #495057;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
+            font-size: 1.3em;
         }
 
-        .sample-file {
-            display: inline-block;
-            background: white;
-            padding: 8px 15px;
-            margin: 5px;
-            border-radius: 20px;
-            border: 1px solid #dee2e6;
+        .metric-priority-section p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+        }
+
+        .metric-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .metric-slider-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .metric-slider-item label {
+            font-weight: 600;
+            color: #495057;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metric-slider-item label span {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #dee2e6;
+            outline: none;
+            transition: background 0.3s ease;
+        }
+
+        .slider:hover {
+            background: #ced4da;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 0.9em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
         }
 
-        .sample-file:hover {
-            background: #667eea;
-            color: white;
-            border-color: #667eea;
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
+        }
+
+        .slider::-moz-range-thumb:hover {
+            transform: scale(1.1);
         }
 
         @media (max-width: 768px) {
@@ -377,24 +509,92 @@
                 <button class="upload-button" id="analyzeButton" onclick="analyzeFile()" disabled>
                     Find Similar Pieces
                 </button>
-                
-                <div class="sample-files" id="sampleFiles" style="display: none;">
-                    <h4>🎼 Sample Files (click to test):</h4>
-                    <div id="sampleFileList"></div>
+            </div>
+            
+            <div class="metric-priority-section" id="metricPrioritySection">
+                <h3>⚖️ Metric Priority</h3>
+                <p>Adjust the importance of each metric (0% = exclude, 100% = maximum priority)</p>
+                <div class="metric-sliders">
+                    <div class="metric-slider-item">
+                        <label for="melodySlider">Melody: <span id="melodyValue">50</span>%</label>
+                        <input type="range" id="melodySlider" min="0" max="100" value="50" class="slider">
+                    </div>
+                    <div class="metric-slider-item">
+                        <label for="rhythmSlider">Rhythm: <span id="rhythmValue">50</span>%</label>
+                        <input type="range" id="rhythmSlider" min="0" max="100" value="50" class="slider">
+                    </div>
+                    <div class="metric-slider-item">
+                        <label for="structureSlider">Structure: <span id="structureValue">50</span>%</label>
+                        <input type="range" id="structureSlider" min="0" max="100" value="50" class="slider">
+                    </div>
                 </div>
             </div>
             
             <div class="status" id="status" style="display: none;"></div>
             
             <div class="results" id="results">
-                <div class="uploaded-file" id="uploadedFile"></div>
-                <div class="similar-pieces" id="similarPieces"></div>
+                <div class="results-main">
+                    <div class="results-left">
+                        <div class="uploaded-file" id="uploadedFile"></div>
+                        <div class="most-similar" id="mostSimilar"></div>
+                        <div class="similar-pieces" id="similarPieces"></div>
+                    </div>
+                    <div class="results-right">
+                        <div class="ai-explanation" id="aiExplanation" style="display: none;"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
         let selectedFile = null;
+        
+        // Load metric weights from localStorage or use defaults
+        function loadMetricWeights() {
+            const saved = localStorage.getItem('metricWeights');
+            if (saved) {
+                const weights = JSON.parse(saved);
+                document.getElementById('melodySlider').value = weights.melody || 50;
+                document.getElementById('rhythmSlider').value = weights.rhythm || 50;
+                document.getElementById('structureSlider').value = weights.structure || 50;
+            }
+            updateMetricValues();
+        }
+        
+        // Save metric weights to localStorage
+        function saveMetricWeights() {
+            const weights = {
+                melody: parseInt(document.getElementById('melodySlider').value),
+                rhythm: parseInt(document.getElementById('rhythmSlider').value),
+                structure: parseInt(document.getElementById('structureSlider').value)
+            };
+            localStorage.setItem('metricWeights', JSON.stringify(weights));
+        }
+        
+        // Update displayed values
+        function updateMetricValues() {
+            document.getElementById('melodyValue').textContent = document.getElementById('melodySlider').value;
+            document.getElementById('rhythmValue').textContent = document.getElementById('rhythmSlider').value;
+            document.getElementById('structureValue').textContent = document.getElementById('structureSlider').value;
+        }
+        
+        // Initialize sliders
+        loadMetricWeights();
+        
+        // Add event listeners for sliders
+        document.getElementById('melodySlider').addEventListener('input', function() {
+            updateMetricValues();
+            saveMetricWeights();
+        });
+        document.getElementById('rhythmSlider').addEventListener('input', function() {
+            updateMetricValues();
+            saveMetricWeights();
+        });
+        document.getElementById('structureSlider').addEventListener('input', function() {
+            updateMetricValues();
+            saveMetricWeights();
+        });
         
         // File input handling
         document.getElementById('fileInput').addEventListener('change', function(e) {
@@ -461,6 +661,10 @@
             
             const formData = new FormData();
             formData.append('file', selectedFile);
+            // Add metric weights (convert from 0-100 to 0.0-1.0)
+            formData.append('melody_weight', (parseInt(document.getElementById('melodySlider').value) / 100).toFixed(2));
+            formData.append('rhythm_weight', (parseInt(document.getElementById('rhythmSlider').value) / 100).toFixed(2));
+            formData.append('structure_weight', (parseInt(document.getElementById('structureSlider').value) / 100).toFixed(2));
             
             fetch('/upload', {
                 method: 'POST',
@@ -482,9 +686,100 @@
             });
         }
         
+        function formatPieceCard(piece, isMostSimilar = false) {
+            const similarityPercent = (piece.similarity * 100).toFixed(1);
+            const distance = piece.distance !== undefined ? piece.distance.toFixed(3) : '—';
+            const aSeg = piece.best_segment ? piece.best_segment.uploaded : null;
+            const bSeg = piece.best_segment ? piece.best_segment.candidate : null;
+            
+            let breakdownHtml = '';
+            if (piece.breakdown) {
+                breakdownHtml = `
+                    <div class="breakdown">
+                        <h4>Similarity Breakdown</h4>
+                        <div class="breakdown-items">
+                            <div class="breakdown-item">
+                                <div class="label">Melody</div>
+                                <div class="value">${(piece.breakdown.melodic_similarity * 100).toFixed(0)}%</div>
+                            </div>
+                            <div class="breakdown-item">
+                                <div class="label">Rhythm</div>
+                                <div class="value">${(piece.breakdown.rhythm_similarity * 100).toFixed(0)}%</div>
+                            </div>
+                            <div class="breakdown-item">
+                                <div class="label">Structure</div>
+                                <div class="value">${(piece.breakdown.structural_similarity * 100).toFixed(0)}%</div>
+                            </div>
+                            <div class="breakdown-item">
+                                <div class="label">Distance (↓ better)</div>
+                                <div class="value">${distance}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            const title = isMostSimilar ? '⭐ Most Similar Piece' : '';
+            return `
+                ${title ? `<h3>${title}</h3>` : ''}
+                <div class="piece-card" style="${isMostSimilar ? 'margin: 0;' : ''}">
+                    <div class="piece-header">
+                        <div class="piece-title">${piece.title}</div>
+                        <div class="similarity-score">${similarityPercent}% similar</div>
+                    </div>
+                    <div class="piece-composer">by ${piece.composer}</div>
+                    <div class="piece-details">
+                        <div class="detail-item">
+                            <div class="label">Key Signature</div>
+                            <div class="value">${piece.key_signature}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Time Signature</div>
+                            <div class="value">${piece.time_signature}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Note Density</div>
+                            <div class="value">${piece.note_density.toFixed(2)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Melodic Range</div>
+                            <div class="value">${piece.melodic_range.toFixed(1)} semitones</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Rhythmic Complexity</div>
+                            <div class="value">${piece.rhythmic_complexity.toFixed(2)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Passages</div>
+                            <div class="value">${piece.structural_features.passage_count}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Melodic Contour</div>
+                            <div class="value">${piece.structural_features.melodic_contour_length} steps</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Repetition Patterns</div>
+                            <div class="value">${piece.structural_features.repetition_patterns}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Best Segment (Uploaded)</div>
+                            <div class="value">${aSeg ? aSeg.start + '–' + aSeg.end : '—'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Best Segment (Candidate)</div>
+                            <div class="value">${bSeg ? bSeg.start + '–' + bSeg.end : '—'}</div>
+                        </div>
+                    </div>
+                    ${breakdownHtml}
+                </div>
+            `;
+        }
+        
         function displayResults(data) {
             const results = document.getElementById('results');
             const uploadedFile = document.getElementById('uploadedFile');
+            const mostSimilar = document.getElementById('mostSimilar');
+            const aiExplanation = document.getElementById('aiExplanation');
             const similarPieces = document.getElementById('similarPieces');
             
             // Display uploaded file info
@@ -528,130 +823,42 @@
                 </div>
             `;
             
-            // Display similar pieces
-            let piecesHtml = '<h3>🎼 Similar Pieces</h3>';
+            // Display most similar piece (first one) separately
+            if (data.similar_pieces && data.similar_pieces.length > 0) {
+                const topPiece = data.similar_pieces[0];
+                mostSimilar.innerHTML = formatPieceCard(topPiece, true);
+            } else {
+                mostSimilar.innerHTML = '<h3>⭐ Most Similar Piece</h3><p>No similar pieces found.</p>';
+            }
             
-            data.similar_pieces.forEach((piece, index) => {
-                const similarityPercent = (piece.similarity * 100).toFixed(1);
-                const confidencePercent = (piece.confidence * 100).toFixed(0);
-                const distance = piece.distance !== undefined ? piece.distance.toFixed(3) : '—';
-                const aSeg = piece.best_segment ? piece.best_segment.uploaded : null;
-                const bSeg = piece.best_segment ? piece.best_segment.candidate : null;
-                
-                let breakdownHtml = '';
-                if (piece.breakdown) {
-                    breakdownHtml = `
-                        <div class="breakdown">
-                            <h4>Similarity Breakdown</h4>
-                            <div class="breakdown-items">
-                                <div class="breakdown-item">
-                                    <div class="label">Melody</div>
-                                    <div class="value">${(piece.breakdown.melodic_similarity * 100).toFixed(0)}%</div>
-                                </div>
-                                <div class="breakdown-item">
-                                    <div class="label">Rhythm</div>
-                                    <div class="value">${(piece.breakdown.rhythm_similarity * 100).toFixed(0)}%</div>
-                                </div>
-                                <div class="breakdown-item">
-                                    <div class="label">Structure</div>
-                                    <div class="value">${(piece.breakdown.structural_similarity * 100).toFixed(0)}%</div>
-                                </div>
-                                <div class="breakdown-item">
-                                    <div class="label">Distance (↓ better)</div>
-                                    <div class="value">${distance}</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }
-                
-                piecesHtml += `
-                    <div class="piece-card">
-                        <div class="piece-header">
-                            <div class="piece-title">${piece.title}</div>
-                            <div class="similarity-score">${similarityPercent}% similar</div>
-                        </div>
-                        <div class="piece-composer">by ${piece.composer}</div>
-                        <div class="piece-details">
-                            <div class="detail-item">
-                                <div class="label">Key Signature</div>
-                                <div class="value">${piece.key_signature}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Time Signature</div>
-                                <div class="value">${piece.time_signature}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Note Density</div>
-                                <div class="value">${piece.note_density.toFixed(2)}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Melodic Range</div>
-                                <div class="value">${piece.melodic_range.toFixed(1)} semitones</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Rhythmic Complexity</div>
-                                <div class="value">${piece.rhythmic_complexity.toFixed(2)}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Passages</div>
-                                <div class="value">${piece.structural_features.passage_count}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Melodic Contour</div>
-                                <div class="value">${piece.structural_features.melodic_contour_length} steps</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Repetition Patterns</div>
-                                <div class="value">${piece.structural_features.repetition_patterns}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Confidence</div>
-                                <div class="value">${confidencePercent}%</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Best Segment (Uploaded)</div>
-                                <div class="value">${aSeg ? aSeg.start + '–' + aSeg.end : '—'}</div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="label">Best Segment (Candidate)</div>
-                                <div class="value">${bSeg ? bSeg.start + '–' + bSeg.end : '—'}</div>
-                            </div>
-                        </div>
-                        ${breakdownHtml}
+            // Display AI explanation if available
+            if (data.ai_explanation) {
+                const isError = data.ai_explanation.startsWith('Error:') || data.ai_explanation.startsWith('Unable to');
+                aiExplanation.innerHTML = `
+                    <h3>🤖 AI Explanation</h3>
+                    <div class="${isError ? 'ai-explanation-error' : 'ai-explanation-content'}">
+                        ${data.ai_explanation}
                     </div>
                 `;
-            });
+                aiExplanation.style.display = 'block';
+            } else {
+                aiExplanation.style.display = 'none';
+            }
+            
+            // Display other similar pieces (skip the first one)
+            let piecesHtml = '<h3>🎼 Other Similar Pieces</h3>';
+            
+            if (data.similar_pieces.length <= 1) {
+                piecesHtml += '<p>No other similar pieces found.</p>';
+            } else {
+                data.similar_pieces.slice(1).forEach((piece, index) => {
+                    piecesHtml += formatPieceCard(piece, false);
+                });
+            }
             
             similarPieces.innerHTML = piecesHtml;
             results.style.display = 'block';
         }
-        
-        // Load sample files on page load
-        fetch('/sample')
-            .then(response => response.json())
-            .then(data => {
-                if (data.sample_files && data.sample_files.length > 0) {
-                    const sampleFileList = document.getElementById('sampleFileList');
-                    data.sample_files.forEach(file => {
-                        const button = document.createElement('button');
-                        button.className = 'sample-file';
-                        button.textContent = file.filename;
-                        button.onclick = () => {
-                            fetch(file.path)
-                                .then(response => response.blob())
-                                .then(blob => {
-                                    const file = new File([blob], file.filename, { type: 'text/plain' });
-                                    selectedFile = file;
-                                    document.getElementById('analyzeButton').disabled = false;
-                                    showStatus('Sample file loaded: ' + file.filename, 'success');
-                                });
-                        };
-                        sampleFileList.appendChild(button);
-                    });
-                    document.getElementById('sampleFiles').style.display = 'block';
-                }
-            });
         
         // Check analyzer status on page load
         fetch('/status')

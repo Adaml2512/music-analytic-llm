@@ -110,14 +110,26 @@ class KernParser:
     def _extract_metadata_batch(self, lines: List[str]) -> Dict[str, str]:
         """Extract all metadata in one pass."""
         metadata = {}
-        fields = ['COM', 'OTL', 'CDT', 'CNT', 'ACO']
+        fields = ['COM', 'OTL', 'CDT', 'CNT', 'ACO', 'title1', 'title2']
         
         for line in lines:
             if line.startswith('!!!'):
                 for field in fields:
                     if line.startswith(f'!!!{field}:'):
-                        metadata[field] = line.split(':', 1)[1].strip()
+                        value = line.split(':', 1)[1].strip() if ':' in line else ''
+                        if value:
+                            metadata[field] = value
                         break
+        
+        # If OTL is missing, try to construct title from title1 and title2
+        if 'OTL' not in metadata or not metadata.get('OTL'):
+            title_parts = []
+            if 'title1' in metadata and metadata.get('title1'):
+                title_parts.append(metadata['title1'])
+            if 'title2' in metadata and metadata.get('title2'):
+                title_parts.append(metadata['title2'])
+            if title_parts:
+                metadata['OTL'] = ': '.join(title_parts)
         
         return metadata
     
