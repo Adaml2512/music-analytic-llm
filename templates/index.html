@@ -534,6 +534,9 @@
             data.similar_pieces.forEach((piece, index) => {
                 const similarityPercent = (piece.similarity * 100).toFixed(1);
                 const confidencePercent = (piece.confidence * 100).toFixed(0);
+                const distance = piece.distance !== undefined ? piece.distance.toFixed(3) : '—';
+                const aSeg = piece.best_segment ? piece.best_segment.uploaded : null;
+                const bSeg = piece.best_segment ? piece.best_segment.candidate : null;
                 
                 let breakdownHtml = '';
                 if (piece.breakdown) {
@@ -542,24 +545,20 @@
                             <h4>Similarity Breakdown</h4>
                             <div class="breakdown-items">
                                 <div class="breakdown-item">
-                                    <div class="label">Tempo</div>
-                                    <div class="value">${(piece.breakdown.tempo_similarity * 100).toFixed(0)}%</div>
-                                </div>
-                                <div class="breakdown-item">
-                                    <div class="label">Loudness</div>
-                                    <div class="value">${(piece.breakdown.loudness_similarity * 100).toFixed(0)}%</div>
+                                    <div class="label">Melody</div>
+                                    <div class="value">${(piece.breakdown.melodic_similarity * 100).toFixed(0)}%</div>
                                 </div>
                                 <div class="breakdown-item">
                                     <div class="label">Rhythm</div>
                                     <div class="value">${(piece.breakdown.rhythm_similarity * 100).toFixed(0)}%</div>
                                 </div>
                                 <div class="breakdown-item">
-                                    <div class="label">Melody</div>
-                                    <div class="value">${(piece.breakdown.melodic_similarity * 100).toFixed(0)}%</div>
-                                </div>
-                                <div class="breakdown-item">
                                     <div class="label">Structure</div>
                                     <div class="value">${(piece.breakdown.structural_similarity * 100).toFixed(0)}%</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Distance (↓ better)</div>
+                                    <div class="value">${distance}</div>
                                 </div>
                             </div>
                         </div>
@@ -609,6 +608,14 @@
                             <div class="detail-item">
                                 <div class="label">Confidence</div>
                                 <div class="value">${confidencePercent}%</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Best Segment (Uploaded)</div>
+                                <div class="value">${aSeg ? aSeg.start + '–' + aSeg.end : '—'}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Best Segment (Candidate)</div>
+                                <div class="value">${bSeg ? bSeg.start + '–' + bSeg.end : '—'}</div>
                             </div>
                         </div>
                         ${breakdownHtml}

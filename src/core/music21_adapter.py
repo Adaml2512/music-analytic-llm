@@ -1,0 +1,212 @@
+"""
+music21-based adapter to parse Humdrum/**kern files and extract features.
+"""
+
+from pathlib import Path
+from typing import List, Dict
+import time
+
+from .data_models import MusicFeatures, MusicalPassage, StructuralFeatures
+
+
+class Music21Adapter:
+    """Adapter that uses music21 to parse and analyze Humdrum/**kern content."""
+
+    def parse_file(self, file_path: str) -> MusicFeatures:
+        """Parse a file via music21 and return populated MusicFeatures."""
+        start_time = time.time()
+        file_id = Path(file_path).stem
+
+        try:
+            # Import inside to avoid hard dependency when disabled
+            from music21 import converter, meter, repeat, interval
+
+            # Parse and expand repeats for consistency
+            score = converter.parse(file_path, format='humdrum')
+            try:
+                score = repeat.Expander(score).process()
+            except Exception:
+                pass
+
+            # Key signature
+            try:
+                analyzed_key = score.analyze('key')
+                key_signature = analyzed_key.name
+            except Exception:
+                key_signature = 'C'
+
+            # Time signature
+            time_signature = '4/4'
+            try:
+                ts = next(score.recurse().getElementsByClass(meter.TimeSignature), None)
+                if ts is not None:
+                    time_signature = ts.ratioString
+            except Exception:
+                pass
+
+            features = MusicFeatures(
+                file_path=file_path,
+                file_id=file_id,
+                key_signature=key_signature,
+                time_signature=time_signature,
+            )
+
+            # Flatten to a monophonic line heuristic: take highest notes per offset
+            notes_stream = (
+                score.parts[0].flatten().notes if getattr(score, 'parts', None) else score.flatten().notes
+            )
+
+            # Normalize ties in-place for stable durations
+            try:
+                notes_stream.stream().stripTies(inPlace=True)
+            except Exception:
+                pass
+
+            # Pitch classes and intervals
+            pitches: List[int] = []
+            pc_labels: List[str] = []
+            for n in notes_stream:
+                if not hasattr(n, 'pitch'):
+                    continue
+                pitches.append(n.pitch.midi)
+                pc_labels.append(n.pitch.name.lower())
+
+            features.pitch_classes = pc_labels
+
+            # Intervals in semitones
+            intervals: List[int] = []
+            for i in range(1, len(pitches)):
+                intervals.append(pitches[i] - pitches[i - 1])
+            features.intervals = intervals
+
+            # Note durations (quarterLength -> simple labels)
+            durations: List[str] = []
+            for n in notes_stream:
+                try:
+                    ql = float(n.quarterLength)
+                except Exception:
+                    continue
+                if ql >= 4.0:
+                    durations.append('1')  # whole
+                elif ql >= 2.0:
+                    durations.append('2')  # half
+                elif ql >= 1.0:
+                    durations.append('4')  # quarter
+                elif ql >= 0.5:
+                    durations.append('8')  # eighth
+                elif ql >= 0.25:
+                    durations.append('16')  # sixteenth
+                else:
+                    durations.append('32')
+            features.note_durations = durations
+
+            # Rhythmic metrics
+            if len(durations) > 0:
+                import statistics
+                # map back to numerical duration lengths in quarters for complexity
+                q_lengths = [
+                    4.0 if d == '1' else 2.0 if d == '2' else 1.0 if d == '4' else 0.5 if d == '8' else 0.25 if d == '16' else 0.125
+                    for d in durations
+                ]
+                mean_d = statistics.mean(q_lengths)
+                std_d = statistics.pstdev(q_lengths)
+                features.rhythmic_complexity = 0.0 if mean_d == 0 else std_d / mean_d
+            else:
+                features.rhythmic_complexity = 0.0
+
+            # Melodic range
+            features.melodic_range = float(max(pitches) - min(pitches)) if len(pitches) >= 2 else 0.0
+
+            # Note density per measure (approx via number of barlines)
+            try:
+                measures = max(1, len(list(score.parts[0].getElementsByClass('Measure')))) if getattr(score, 'parts', None) else max(1, len(list(score.getElementsByClass('Measure'))))
+            except Exception:
+                measures = 1
+            features.note_density = len(pitches) / measures if measures > 0 else float(len(pitches))
+
+            features.average_loudness = 0.0
+            features.loudness_variance = 0.0
+            features.tempo_estimate = 0.0
+            features.dynamic_markings = []
+
+            # Structural features: passages by measure, melodic contour, repetition patterns
+            structural = self._compute_structural_features(score)
+            features.structural_features = structural
+
+            features.extraction_time = time.time() - start_time
+            features.feature_count = len(features.get_feature_vector())
+            return features
+
+        except Exception as e:
+            return MusicFeatures(
+                file_path=file_path,
+                file_id=file_id,
+                processing_errors=[str(e)],
+                extraction_time=time.time() - start_time,
+            )
+
+    def _compute_structural_features(self, score) -> StructuralFeatures:
+        """Compute passages, melodic contour, and repetition patterns using music21."""
+        from music21 import meter
+        passages: List[MusicalPassage] = []
+        note_sequences: List[List[str]] = []
+        duration_patterns: List[List[float]] = []
+
+        # Use first part if available
+        part = score.parts[0] if getattr(score, 'parts', None) else score
+        measures = list(part.getElementsByClass('Measure'))
+
+        # Build passages per measure
+        for idx, m in enumerate(measures):
+            m_notes = [n for n in m.flatten().notes if hasattr(n, 'pitch')]
+            if not m_notes:
+                continue
+            notes_labels: List[str] = [n.pitch.nameWithOctave for n in m_notes]
+            durations_q: List[float] = [float(n.quarterLength) for n in m_notes]
+            pitches_midi: List[int] = [int(n.pitch.midi) for n in m_notes]
+            intervals_semi: List[int] = [pitches_midi[i] - pitches_midi[i-1] for i in range(1, len(pitches_midi))]
+            total_dur = sum(durations_q)
+            passage = MusicalPassage(
+                notes=notes_labels,
+                durations=durations_q,
+                pitches=pitches_midi,
+                intervals=intervals_semi,
+                total_duration=total_dur,
+                passage_id=f"m{idx+1}",
+                measure_position=idx + 1,
+            )
+            passages.append(passage)
+            note_sequences.append(notes_labels)
+            duration_patterns.append(durations_q)
+
+        # Melodic contour over entire part: +1, 0, -1
+        flat_notes = [n for n in part.flatten().notes if hasattr(n, 'pitch')]
+        contour: List[int] = []
+        for i in range(1, len(flat_notes)):
+            a = flat_notes[i-1].pitch.midi
+            b = flat_notes[i].pitch.midi
+            contour.append(1 if b > a else (-1 if b < a else 0))
+
+        # Repetition patterns: count identical measure-level interval signatures
+        rep_counts: Dict[str, int] = {}
+        for p in passages:
+            sig = p.get_signature()
+            rep_counts[sig] = rep_counts.get(sig, 0) + 1
+
+        # Time signature if present
+        ts = next(score.recurse().getElementsByClass(meter.TimeSignature), None)
+        ts_str = ts.ratioString if ts is not None else '4/4'
+
+        return StructuralFeatures(
+            key_signature=str(score.analyze('key').name) if hasattr(score, 'analyze') else 'C',
+            time_signature=ts_str,
+            passages=passages,
+            note_sequences=note_sequences,
+            duration_patterns=duration_patterns,
+            melodic_contour=contour,
+            harmonic_progression=[],
+            phrase_boundaries=[p.measure_position for p in passages],
+            repetition_patterns=rep_counts,
+        )
+
+

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 from .data_models import MusicFeatures, AnalysisConfig
 from .structural_analyzer import StructuralAnalyzer
+from .music21_adapter import Music21Adapter
 
 
 class KernParser:
@@ -60,6 +61,11 @@ class KernParser:
         start_time = time.time()
         file_id = Path(file_path).stem
         
+        # Delegate to music21 if enabled
+        if getattr(self.config, 'use_music21', False):
+            adapter = Music21Adapter()
+            return adapter.parse_file(file_path)
+
         try:
             content = self._read_file_with_encoding_fallback(file_path)
             lines = content.split('\n')

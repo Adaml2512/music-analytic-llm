@@ -27,6 +27,8 @@ class AnalysisConfig:
     batch_size: int = 100
     max_workers: int = 4
     encoding_fallback: List[str] = field(default_factory=lambda: ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1'])
+    # Integrations
+    use_music21: bool = False
     
     # Feature extraction options
     extract_tempo: bool = True
@@ -51,6 +53,7 @@ class AnalysisConfig:
             'batch_size': self.batch_size,
             'max_workers': self.max_workers,
             'encoding_fallback': self.encoding_fallback,
+            'use_music21': self.use_music21,
             'extract_tempo': self.extract_tempo,
             'extract_loudness': self.extract_loudness,
             'extract_rhythm': self.extract_rhythm,

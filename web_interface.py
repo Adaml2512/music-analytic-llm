@@ -15,7 +15,10 @@ from werkzeug.utils import secure_filename
 # Add src to path
 sys.path.append(str(Path(__file__).parent / "src"))
 
-from src.core import MusicAnalyzer, AnalysisConfig
+from src.core import MusicAnalyzer, AnalysisConfig, compare_files_music21
+from src.core.similarity_music21 import segment_vectors_for_file, best_distance_from_vectors, category_distances
+from src.core.music21_adapter import Music21Adapter
+from src.core.parser import KernParser
 from src.core.comprehensive_similarity import ComprehensiveSimilarityAnalyzer
 
 app = Flask(__name__)
@@ -28,6 +31,8 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 # Global analyzer instance
 analyzer = None
 similarity_analyzer = ComprehensiveSimilarityAnalyzer()
+candidate_vectors_cache = {}
+candidate_features_cache = {}
 
 def load_analyzer():
     """Load the music analyzer with all analyzed files."""
@@ -60,7 +65,7 @@ def index():
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
-    """Handle file upload and similarity analysis."""
+    """Handle file upload and similarity analysis using music21-based parameters."""
     if 'file' not in request.files:
         return jsonify({'error': 'No file uploaded'}), 400
     
@@ -81,22 +86,35 @@ def upload_file():
         if not load_analyzer():
             return jsonify({'error': 'Music analyzer not available. Please run analysis first.'}), 500
         
-        # Analyze uploaded file
-        print(f"🔍 Analyzing uploaded file: {filename}")
-        uploaded_features = analyzer._process_single_file(Path(filepath))
+        # Analyze uploaded file (music21-backed) for display-only features
+        print(f"🔍 Analyzing uploaded file (music21): {filename}")
+        m21_config = AnalysisConfig(use_music21=True)
+        uploaded_features = KernParser(m21_config).parse_file(str(Path(filepath)))
         
         if not uploaded_features or uploaded_features.processing_errors:
             return jsonify({'error': 'Failed to analyze uploaded file'}), 500
         
-        # Find similar pieces using the similarity analyzer directly
-        print("🔍 Finding similar pieces...")
-        candidates = analyzer.features_list
-        similar_pieces = analyzer.similarity_analyzer.find_most_similar(
-            uploaded_features,
-            candidates,
-            analysis_type="spatial",
-            top_k=10
-        )
+        # Compute standardized similarity using cached segment vectors
+        print("🔍 Comparing against database using cached music21 segment vectors...")
+        uploaded_vecs = segment_vectors_for_file(str(Path(filepath)), window=8, step=1)
+        distances = []
+        for piece in analyzer.features_list:
+            try:
+                key = piece.file_path
+                if key not in candidate_vectors_cache:
+                    candidate_vectors_cache[key] = segment_vectors_for_file(key, window=8, step=1)
+                cand_vecs = candidate_vectors_cache[key]
+                d, pair = best_distance_from_vectors(uploaded_vecs, cand_vecs)
+                if d != float('inf'):
+                    # category distances
+                    sa = pair.pop('sa')
+                    sb = pair.pop('sb')
+                    cats = category_distances(sa, sb)
+                    distances.append((piece, {'distance': d, **pair, 'cats': cats}))
+            except Exception:
+                continue
+        distances.sort(key=lambda x: x[1]['distance'])
+        top_matches = distances[:10]
         
         # Prepare results
         results = {
@@ -118,41 +136,52 @@ def upload_file():
             'similar_pieces': []
         }
         
-        for piece, similarity_result in similar_pieces:
-            # Ensure similarity values are real numbers
-            overall_similarity = similarity_result.overall_similarity
-            if isinstance(overall_similarity, complex):
-                overall_similarity = overall_similarity.real
-            
-            confidence_score = similarity_result.confidence_score
-            if isinstance(confidence_score, complex):
-                confidence_score = confidence_score.real
-            
-            # Ensure breakdown values are real numbers
-            breakdown = {}
-            for key, value in similarity_result.similarity_breakdown.items():
-                if isinstance(value, complex):
-                    breakdown[key] = value.real
-                else:
-                    breakdown[key] = value
-            
+        adapter = Music21Adapter()
+        for piece, match in top_matches:
+            # Map distance to a similarity score in [0,1] to preserve UI expectations
+            d = float(match['distance'])
+            similarity_score = 1.0 / (1.0 + d)
+            confidence_score = similarity_score  # placeholder; could be refined
+
+            # Ensure candidate features are parsed via music21 for accurate display
+            cand_feats = candidate_features_cache.get(piece.file_path)
+            if cand_feats is None:
+                cand_feats = adapter.parse_file(piece.file_path)
+                candidate_features_cache[piece.file_path] = cand_feats
+
+            cats = match.get('cats', {})
+            # Convert distances to similarity-like scores per category
+            def sim_from_dist(val: float) -> float:
+                return 1.0 / (1.0 + float(val))
+
             results['similar_pieces'].append({
                 'file_id': piece.file_id,
                 'composer': piece.composer,
                 'title': piece.title,
-                'similarity': overall_similarity,
+                'distance': d,
+                'similarity': similarity_score,
                 'confidence': confidence_score,
-                'key_signature': piece.key_signature,
-                'time_signature': piece.time_signature,
-                'note_density': piece.note_density,
-                'melodic_range': piece.melodic_range,
-                'rhythmic_complexity': piece.rhythmic_complexity,
-                'structural_features': {
-                    'passage_count': len(piece.structural_features.passages) if piece.structural_features else 0,
-                    'melodic_contour_length': len(piece.structural_features.melodic_contour) if piece.structural_features else 0,
-                    'repetition_patterns': len(piece.structural_features.repetition_patterns) if piece.structural_features else 0
+                'breakdown': {
+                    'tempo_similarity': 0.0,
+                    'loudness_similarity': 0.0,
+                    'rhythm_similarity': sim_from_dist(cats.get('rhythm', d)),
+                    'melodic_similarity': sim_from_dist(cats.get('melody', d)),
+                    'structural_similarity': sim_from_dist(cats.get('structure', d)),
                 },
-                'breakdown': breakdown
+                'best_segment': {
+                    'uploaded': match['a'],
+                    'candidate': match['b']
+                },
+                'key_signature': cand_feats.key_signature,
+                'time_signature': cand_feats.time_signature,
+                'note_density': cand_feats.note_density,
+                'melodic_range': cand_feats.melodic_range,
+                'rhythmic_complexity': cand_feats.rhythmic_complexity,
+                'structural_features': {
+                    'passage_count': len(cand_feats.structural_features.passages) if cand_feats.structural_features else 0,
+                    'melodic_contour_length': len(cand_feats.structural_features.melodic_contour) if cand_feats.structural_features else 0,
+                    'repetition_patterns': len(cand_feats.structural_features.repetition_patterns) if cand_feats.structural_features else 0
+                }
             })
         
         # Clean up uploaded file
