@@ -245,6 +245,9 @@ def category_distances(sa: SegmentVector, sb: SegmentVector) -> Dict[str, float]
     - melody: intervals + contour counts (last 4 elements include contour counts and nPVI; use first 3 of those)
     - rhythm: normalized durations + nPVI (the last element)
     - structure: currently approximated by contour counts distance (ups/downs/flats)
+    
+    Note: Length penalties are added to each category to differentiate segments with different
+    numbers of notes, preventing false matches when segments have identical patterns but different lengths.
     """
     va = sa.vector
     vb = sb.vector
@@ -267,9 +270,20 @@ def category_distances(sa: SegmentVector, sb: SegmentVector) -> Dict[str, float]
     va_npvi = [va_tail[3]] if len(va_tail) >= 4 else [0.0]
     vb_npvi = [vb_tail[3]] if len(vb_tail) >= 4 else [0.0]
 
-    # Compute distances
-    melody_d = _euclidean(va_intervals + va_contour, vb_intervals + vb_contour)
-    rhythm_d = _euclidean(va_durations + va_npvi, vb_durations + vb_npvi)
+    # Compute distances with length normalization to avoid false matches
+    # For melody: compare intervals and contour, accounting for different lengths
+    melody_base_d = _euclidean(va_intervals + va_contour, vb_intervals + vb_contour)
+    # Add small penalty for interval length mismatch to differentiate segments
+    interval_length_penalty = abs(i_len_a - i_len_b) * 0.01
+    melody_d = melody_base_d + interval_length_penalty
+    
+    # For rhythm: compare durations and nPVI, but add a penalty for length mismatch
+    # This prevents segments with different numbers of notes from appearing identical
+    rhythm_base_d = _euclidean(va_durations + va_npvi, vb_durations + vb_npvi)
+    # Add penalty for duration length mismatch to differentiate segments
+    # Use a larger penalty since rhythm is more sensitive to length differences
+    duration_length_penalty = abs(d_len_a - d_len_b) * 0.05
+    rhythm_d = rhythm_base_d + duration_length_penalty
     
     # Enhanced structure distance: use contour ratios + interval statistics for more nuanced comparison
     # Convert absolute counts to ratios to make comparison more meaningful
@@ -296,7 +310,10 @@ def category_distances(sa: SegmentVector, sb: SegmentVector) -> Dict[str, float]
     vb_interval_stats = interval_stats(vb_intervals)
     
     # Structure: contour ratios + interval statistics (captures shape and interval characteristics)
-    structure_d = _euclidean(va_contour_ratios + va_interval_stats, vb_contour_ratios + vb_interval_stats)
+    structure_base_d = _euclidean(va_contour_ratios + va_interval_stats, vb_contour_ratios + vb_interval_stats)
+    # Add small penalty for overall segment length differences to further differentiate
+    total_length_penalty = abs((i_len_a + d_len_a) - (i_len_b + d_len_b)) * 0.005
+    structure_d = structure_base_d + total_length_penalty
     
     return {
         'melody': melody_d,

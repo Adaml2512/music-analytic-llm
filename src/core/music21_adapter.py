@@ -23,6 +23,9 @@ class Music21Adapter:
             composer = metadata.get('COM', 'Unknown')
             title = metadata.get('OTL', 'Unknown')
 
+            # Extract key signature from *k[...] markers in the file
+            key_signature = self._extract_key_signature_from_file(file_path)
+
             # Import inside to avoid hard dependency when disabled
             from music21 import converter, meter, repeat, interval
 
@@ -32,13 +35,6 @@ class Music21Adapter:
                 score = repeat.Expander(score).process()
             except Exception:
                 pass
-
-            # Key signature
-            try:
-                analyzed_key = score.analyze('key')
-                key_signature = analyzed_key.name
-            except Exception:
-                key_signature = 'C'
 
             # Time signature
             time_signature = '4/4'
@@ -195,6 +191,42 @@ class Music21Adapter:
                 metadata['OTL'] = ': '.join(title_parts)
         
         return metadata
+
+    def _extract_key_signature_from_file(self, file_path: str) -> str:
+        """Extract key signature from *k[...] markers in Kern file.
+        
+        Returns the literal content from between the brackets (e.g., 'f#c#g#', 'b-e-a-').
+        """
+        # Try multiple encodings
+        encodings = ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1']
+        content = None
+        
+        for encoding in encodings:
+            try:
+                with open(file_path, 'r', encoding=encoding) as f:
+                    content = f.read()
+                    break
+            except (UnicodeDecodeError, IOError):
+                continue
+        
+        if content is None:
+            return ''  # Return empty string if file can't be read
+        
+        # Look for key signature markers
+        for line in content.split('\n'):
+            line = line.strip()
+            # Look for *k[...] pattern
+            if line.startswith('*k[') and line.endswith(']'):
+                key_content = line[3:-1]  # Extract content between brackets
+                return key_content  # Return literal content
+            elif line.startswith('*k') and not line.startswith('*kern'):
+                # Handle cases like *k[f#c#] or *k[b-e-]
+                key_content = line[2:]
+                if key_content.startswith('[') and key_content.endswith(']'):
+                    key_content = key_content[1:-1]
+                    return key_content  # Return literal content
+        
+        return ''  # Return empty string if no key signature found
 
     def _compute_structural_features(self, score) -> StructuralFeatures:
         """Compute passages, melodic contour, and repetition patterns using music21."""
