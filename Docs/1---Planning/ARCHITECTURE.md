@@ -22,7 +22,7 @@ music-analytic-llm/
 │       └── export.py            # Export utilities
 ├── Themes/                       # Music data directory
 ├── main.py                      # Main entry point
-├── demo_advanced.py            # Advanced demo
+├── web_interface.py            # Web interface for similarity search
 ├── requirements.txt            # Dependencies
 ├── setup.py                    # Package setup
 ├── README.md                   # Documentation

@@ -14,10 +14,6 @@ This folder contains demonstration scripts for the comprehensive similarity anal
 - **`demo_comprehensive_similarity.py`** - Comprehensive similarity analysis
 - **`example_similarity_usage.py`** - Detailed usage examples
 
-### Legacy Demos
-- **`demo_advanced.py`** - Original advanced analysis demo
-- **`demo_analysis.py`** - Original analysis demo
-
 ## 🚀 Running Demos
 
 ### From Root Directory

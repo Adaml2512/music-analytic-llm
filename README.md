@@ -63,7 +63,8 @@ python main.py --themes-dir /path/to/themes --output results
 ### Advanced Demo
 ```bash
 # Run comprehensive demo
-python demo_advanced.py
+cd Testing
+python final_similarity_demo.py
 ```
 
 ## 🔧 Configuration
@@ -381,7 +382,8 @@ python main.py --demo
 
 ```bash
 # Run demo to verify installation
-python demo_advanced.py
+cd Testing
+python final_similarity_demo.py
 
 # Test on subset
 python main.py --demo

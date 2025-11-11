@@ -100,7 +100,7 @@ Produces ML-ready CSV/Parquet with normalized vectors.
 | ✅ 5  | Add pair/triplet exporter                             | `export.py`            |
 | ✅ 6  | Implement `train_llm.py` for multi-head learning      | new                    |
 | ✅ 7  | Integrate batch normalization + z-score scaling       | `normalization.py`     |
-| ✅ 8  | Validate with demo corpus (folk songs)                | `demo_advanced.py`     |
+| ✅ 8  | Validate with demo corpus (folk songs)                | `Testing/final_similarity_demo.py`     |
 | ✅ 9  | Evaluate on held-out tune families                    | `evaluation.py`        |
 
 ---
