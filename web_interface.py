@@ -23,9 +23,7 @@ except ImportError:
 # Add src to path
 sys.path.append(str(Path(__file__).parent / "src"))
 
-from src.core import MusicAnalyzer, AnalysisConfig, compare_files_music21
-from src.core.similarity_music21 import segment_vectors_for_file, best_distance_from_vectors, category_distances
-from src.core.music21_adapter import Music21Adapter
+from src.core import MusicAnalyzer, AnalysisConfig
 from src.core.parser import KernParser
 from src.core.comprehensive_similarity import ComprehensiveSimilarityAnalyzer
 from src.core.ai_explanation import generate_explanation_safe
@@ -39,33 +37,99 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Global analyzer instance
 analyzer = None
-similarity_analyzer = ComprehensiveSimilarityAnalyzer()
-candidate_vectors_cache = {}
-candidate_features_cache = {}
+# Use music21 for all analysis to ensure fair comparison
+m21_config = AnalysisConfig(use_music21=True)
+similarity_analyzer = ComprehensiveSimilarityAnalyzer(use_segments=True, segment_length=8)
+# Cache file path for re-analyzed features with music21
+MUSIC21_CACHE_FILE = Path("results/music21_features_cache.json")
 
 def load_analyzer():
-    """Load the music analyzer with all analyzed files."""
-    global analyzer
+    """Load the music analyzer with all analyzed files using music21 for fair comparison."""
+    global analyzer, m21_config
     if analyzer is None:
-        print("🔄 Loading music analyzer...")
+        print("🔄 Loading music analyzer with music21...")
         # Try to load from results directory first
         results_file = Path("results/full_results.json")
-        if results_file.exists():
-            print(f"📁 Loading pre-analyzed results from {results_file}")
-            try:
-                analyzer = MusicAnalyzer("results", AnalysisConfig())
-                results = analyzer.load_results(str(results_file))
-                # IMPORTANT: Set the features_list so similarity analysis works
-                analyzer.features_list = results.features
-                print(f"✅ Loaded {len(results.features)} features successfully")
-            except Exception as e:
-                print(f"❌ Error loading results: {e}")
-                return False
-        else:
+        if not results_file.exists():
             print("❌ No pre-analyzed results found. Please run analysis first.")
             return False
-        print("✅ Analyzer loaded successfully")
+        
+        try:
+            # Use music21 config
+            analyzer = MusicAnalyzer("results", m21_config)
+            results = analyzer.load_results(str(results_file))
+            analyzer.features_list = results.features
+            
+            # Check if music21 cache exists
+            if MUSIC21_CACHE_FILE.exists():
+                print(f"📁 Loading music21-analyzed features from cache: {MUSIC21_CACHE_FILE}")
+                try:
+                    cached_results = analyzer.load_results(str(MUSIC21_CACHE_FILE))
+                    analyzer.features_list = cached_results.features
+                    print(f"✅ Loaded {len(analyzer.features_list)} music21-analyzed features from cache")
+                    print("✅ All database files ready (using cached music21 analysis)")
+                except Exception as e:
+                    print(f"⚠️  Error loading cache: {e}. Re-analyzing...")
+                    _reanalyze_and_cache()
+            else:
+                # Cache doesn't exist - re-analyze and create cache
+                print(f"📝 Music21 cache not found. Creating cache...")
+                _reanalyze_and_cache()
+            
+            print("✅ Analyzer loaded successfully")
+        except Exception as e:
+            print(f"❌ Error loading results: {e}")
+            return False
     return True
+
+def _reanalyze_and_cache():
+    """Re-analyze all database files with music21 and save to cache."""
+    global analyzer
+    print(f"🔄 Re-analyzing all {len(analyzer.features_list)} database files with music21...")
+    print("   This ensures fair comparison with uploaded files (same methods for both)")
+    print("   This will only happen once - results will be cached for future use")
+    
+    reanalyzed_count = 0
+    failed_count = 0
+    
+    for i, features in enumerate(analyzer.features_list):
+        # Check if file exists and re-analyze with music21
+        if features.file_path and Path(features.file_path).exists():
+            try:
+                # Re-parse with music21 to ensure consistency
+                reanalyzed = analyzer.parser.parse_file(features.file_path)
+                if not reanalyzed.processing_errors:
+                    # Update features in the list with music21-analyzed version
+                    analyzer.features_list[i] = reanalyzed
+                    reanalyzed_count += 1
+                else:
+                    failed_count += 1
+            except Exception as e:
+                # If re-analysis fails, keep original features
+                failed_count += 1
+        
+        # Progress indicator every 500 files
+        if (i + 1) % 500 == 0:
+            print(f"   Re-analyzed {i + 1}/{len(analyzer.features_list)} files... ({reanalyzed_count} successful, {failed_count} failed)")
+    
+    # Save to cache
+    print(f"💾 Saving {reanalyzed_count} re-analyzed features to cache...")
+    try:
+        from src.core.data_models import AnalysisResults
+        cache_results = AnalysisResults(
+            features=analyzer.features_list,
+            normalization_stats={},
+            processing_stats={'reanalyzed_count': reanalyzed_count, 'failed_count': failed_count},
+            config=m21_config
+        )
+        cache_results.save(str(MUSIC21_CACHE_FILE))
+        print(f"✅ Cache saved to {MUSIC21_CACHE_FILE}")
+    except Exception as e:
+        print(f"⚠️  Warning: Could not save cache: {e}")
+    
+    print(f"✅ Re-analyzed {reanalyzed_count} files with music21 ({failed_count} failed)")
+    print(f"✅ Loaded {len(analyzer.features_list)} features successfully")
+    print("✅ All database files now use music21 + comprehensive analysis (same as uploaded files)")
 
 @app.route('/')
 def index():
@@ -74,7 +138,7 @@ def index():
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
-    """Handle file upload and similarity analysis using music21-based parameters."""
+    """Handle file upload and similarity analysis using the same methods as database files."""
     if 'file' not in request.files:
         return jsonify({'error': 'No file uploaded'}), 400
     
@@ -95,54 +159,126 @@ def upload_file():
         if not load_analyzer():
             return jsonify({'error': 'Music analyzer not available. Please run analysis first.'}), 500
         
-        # Analyze uploaded file (music21-backed) for display-only features
-        print(f"🔍 Analyzing uploaded file (music21): {filename}")
-        m21_config = AnalysisConfig(use_music21=True)
-        uploaded_features = KernParser(m21_config).parse_file(str(Path(filepath)))
+        # Analyze uploaded file using music21 (same as database files)
+        print(f"🔍 Analyzing uploaded file with music21: {filename}")
+        uploaded_features = analyzer.parser.parse_file(str(Path(filepath)))
         
         if not uploaded_features or uploaded_features.processing_errors:
             return jsonify({'error': 'Failed to analyze uploaded file'}), 500
         
-        # Get metric weights from request (default: 0.5 for all)
-        weights = {
-            'melody': float(request.form.get('melody_weight', 0.5)),
-            'rhythm': float(request.form.get('rhythm_weight', 0.5)),
-            'structure': float(request.form.get('structure_weight', 0.5)),
-        }
-        print(f"📊 Using metric weights: melody={weights['melody']}, rhythm={weights['rhythm']}, structure={weights['structure']}")
+        # Extract the original filename (without extension) to identify the file
+        # This helps us exclude the uploaded file from results if it's in the database
+        uploaded_file_id = Path(filename).stem  # e.g., "a1" from "a1.thm"
+        uploaded_original_path = None
         
-        # Compute standardized similarity using cached segment vectors
-        print("🔍 Comparing against database using cached music21 segment vectors...")
-        uploaded_vecs = segment_vectors_for_file(str(Path(filepath)), window=8, step=1)
-        distances = []
-        for piece in analyzer.features_list:
+        # Try to find the original file path in the database
+        # The uploaded file might be from Themes/all/, so we check against database file paths
+        for db_feature in analyzer.features_list:
+            # Compare by file_id (most reliable)
+            if db_feature.file_id == uploaded_file_id:
+                uploaded_original_path = db_feature.file_path
+                print(f"ℹ️  Uploaded file matches database file: {uploaded_file_id} ({uploaded_original_path})")
+                break
+        
+        # Get metric weights from request and map to comprehensive similarity weights
+        # UI provides: melody, rhythm, structure (0.0-1.0)
+        # ComprehensiveSimilarityAnalyzer uses: spatial_weights and alignment_weights
+        melody_weight = float(request.form.get('melody_weight', 0.5))
+        rhythm_weight = float(request.form.get('rhythm_weight', 0.5))
+        structure_weight = float(request.form.get('structure_weight', 0.5))
+        
+        # Normalize weights to sum to 1.0
+        total_weight = melody_weight + rhythm_weight + structure_weight
+        if total_weight > 0:
+            melody_weight /= total_weight
+            rhythm_weight /= total_weight
+            structure_weight /= total_weight
+        
+        # Map UI weights to comprehensive similarity analyzer weights
+        # Spatial weights: tempo, loudness, rhythm, melody, structure
+        # Distribute user weights across relevant features
+        # Keep tempo and loudness at small default weights, focus user weights on rhythm/melody/structure
+        base_weight = 0.05  # Small base weight for tempo and loudness
+        user_weight_total = melody_weight + rhythm_weight + structure_weight
+        
+        spatial_weights = {
+            'tempo': base_weight,
+            'loudness': base_weight,
+            'rhythm': rhythm_weight * (1.0 - 2 * base_weight) if user_weight_total > 0 else 0.3,
+            'melody': melody_weight * (1.0 - 2 * base_weight) if user_weight_total > 0 else 0.3,
+            'structure': structure_weight * (1.0 - 2 * base_weight) if user_weight_total > 0 else 0.3
+        }
+        
+        # Alignment weights: pitch (melody), rhythm, structure
+        alignment_weights = {
+            'pitch': melody_weight if user_weight_total > 0 else 0.4,
+            'rhythm': rhythm_weight if user_weight_total > 0 else 0.3,
+            'structure': structure_weight if user_weight_total > 0 else 0.3
+        }
+        
+        print(f"📊 Using weights - Melody: {melody_weight:.2f}, Rhythm: {rhythm_weight:.2f}, Structure: {structure_weight:.2f}")
+        
+        # Use ComprehensiveSimilarityAnalyzer for fair comparison
+        print("🔍 Comparing against database using ComprehensiveSimilarityAnalyzer...")
+        print("   Note: This will read files for segment extraction (necessary for comprehensive analysis)")
+        print("   All features are already analyzed - only comparing, not re-analyzing")
+        similarity_analyzer.spatial_calculator.weights = spatial_weights
+        similarity_analyzer.alignment_weights = alignment_weights
+        
+        # Calculate similarities with all database files
+        # All files are already analyzed with music21 (cached), so we just compare features
+        # Segment extraction will read files, but this is necessary for alignment analysis
+        similarities = []
+        total_files = len(analyzer.features_list)
+        print(f"🔍 Comparing against {total_files} database files...")
+        
+        for idx, piece in enumerate(analyzer.features_list):
             try:
-                key = piece.file_path
-                if key not in candidate_vectors_cache:
-                    candidate_vectors_cache[key] = segment_vectors_for_file(key, window=8, step=1)
-                cand_vecs = candidate_vectors_cache[key]
-                d, pair = best_distance_from_vectors(uploaded_vecs, cand_vecs, weights=weights)
-                if d != float('inf'):
-                    # category distances are already in pair if weights were used
-                    if 'cats' not in pair:
-                        sa = pair.get('sa')
-                        sb = pair.get('sb')
-                        if sa and sb:
-                            pair['cats'] = category_distances(sa, sb)
-                    distances.append((piece, {'distance': d, **pair}))
-            except Exception:
+                # Skip if this is the same file as the uploaded file
+                # Compare by file_id (most reliable) or file_path
+                if (piece.file_id == uploaded_file_id or 
+                    (uploaded_original_path and piece.file_path == uploaded_original_path)):
+                    # This is the uploaded file itself - skip it
+                    continue
+                
+                # All database files are already analyzed with music21 (same as uploaded file)
+                # No need to re-analyze - just use the features directly
+                
+                # Use comprehensive similarity analysis (same method for both)
+                result = similarity_analyzer.analyze_similarity(
+                    uploaded_features, 
+                    piece,
+                    analysis_type="comprehensive"
+                )
+                
+                if result and result.overall_similarity >= 0:
+                    similarities.append((piece, result))
+                
+                # Progress indicator every 100 files
+                if (idx + 1) % 100 == 0:
+                    print(f"   Processed {idx + 1}/{total_files} files...")
+                    
+            except Exception as e:
+                print(f"⚠️  Error comparing with {piece.file_id}: {e}")
                 continue
-        distances.sort(key=lambda x: x[1]['distance'])
-        # Filter out 100% similar matches (same file - distance = 0 or similarity = 1.0)
+        
+        # Sort by similarity (descending)
+        similarities.sort(key=lambda x: x[1].overall_similarity, reverse=True)
+        
+        # Filter out the uploaded file itself and very high similarity matches
+        # (in case file_id matching didn't catch it)
         filtered_matches = []
-        for piece, match in distances:
-            d = float(match['distance'])
-            similarity_score = 1.0 / (1.0 + d)
-            # Skip if it's the same file (100% similar or very close to 100%)
-            if similarity_score >= 0.999 or d < 0.001:
+        for piece, result in similarities:
+            # Skip if it's the same file (by file_id or very high similarity)
+            if (piece.file_id == uploaded_file_id or 
+                (uploaded_original_path and piece.file_path == uploaded_original_path) or
+                result.overall_similarity >= 0.999):
                 continue
-            filtered_matches.append((piece, match))
+            filtered_matches.append((piece, result))
+        
         top_matches = filtered_matches[:10]
+        
+        print(f"✅ Comparison complete! Found {len(similarities)} similar pieces")
         
         # Prepare results
         results = {
@@ -164,83 +300,33 @@ def upload_file():
             'similar_pieces': []
         }
         
-        adapter = Music21Adapter()
-        for piece, match in top_matches:
-            # Map distance to a similarity score in [0,1] to preserve UI expectations
-            d = float(match['distance'])
-            similarity_score = 1.0 / (1.0 + d)
-
-            # Ensure candidate features are parsed via music21 for accurate display
-            cand_feats = candidate_features_cache.get(piece.file_path)
-            if cand_feats is None:
-                cand_feats = adapter.parse_file(piece.file_path)
-                candidate_features_cache[piece.file_path] = cand_feats
-
-            cats = match.get('cats', {})
+        for piece, result in top_matches:
+            # Extract similarity breakdown from comprehensive result
+            breakdown = result.similarity_breakdown or {}
+            spatial = result.spatial_similarity
             
-            # Always ensure category distances are computed for display
-            sa = match.get('sa')
-            sb = match.get('sb')
-            if sa and sb:
-                # Recompute to ensure we have fresh distances
-                cats = category_distances(sa, sb)
-                match['cats'] = cats
-                # Debug: log category distances with detailed info
-                print(f"🔍 Category distances for {piece.file_id} ({piece.title}):")
-                print(f"   Melody: {cats.get('melody', 0):.6f} -> similarity: {1/(1+cats.get('melody', 0)):.1%}")
-                print(f"   Rhythm: {cats.get('rhythm', 0):.6f} -> similarity: {1/(1+cats.get('rhythm', 0)):.1%}")
-                print(f"   Structure: {cats.get('structure', 0):.6f} -> similarity: {1/(1+cats.get('structure', 0)):.1%}")
-                print(f"   Segment A: start={sa.start_index}, end={sa.end_index}, intervals_len={sa.intervals_len}, durations_len={sa.durations_len}")
-                print(f"   Segment B: start={sb.start_index}, end={sb.end_index}, intervals_len={sb.intervals_len}, durations_len={sb.durations_len}")
-            else:
-                print(f"⚠️  WARNING: Missing segment vectors for {piece.file_id}")
-                print(f"   match keys: {list(match.keys())}")
-            
-            # Convert distances to similarity-like scores per category
-            def sim_from_dist(val: float) -> float:
-                if val is None or val == float('inf'):
-                    return 0.0
-                val = float(val)
-                # Standard conversion: similarity = 1 / (1 + distance)
-                # This gives a score in [0, 1] where higher = more similar
-                return 1.0 / (1.0 + val)
-
-            # Use actual category distances, not fallback to overall distance
-            rhythm_dist = cats.get('rhythm') if cats else None
-            melody_dist = cats.get('melody') if cats else None
-            structure_dist = cats.get('structure') if cats else None
-
-            # Validate distances are not None
-            if rhythm_dist is None or melody_dist is None or structure_dist is None:
-                print(f"⚠️  WARNING: Missing category distances for {piece.file_id}")
-                print(f"   cats={cats}, rhythm={rhythm_dist}, melody={melody_dist}, structure={structure_dist}")
-
             results['similar_pieces'].append({
                 'file_id': piece.file_id,
-                'composer': cand_feats.composer,  # Use re-parsed metadata from music21
-                'title': cand_feats.title,  # Use re-parsed metadata from music21
-                'distance': d,
-                'similarity': similarity_score,
+                'composer': piece.composer,
+                'title': piece.title,
+                'similarity': result.overall_similarity,
+                'confidence': result.confidence_score,
                 'breakdown': {
-                    'tempo_similarity': 0.0,
-                    'loudness_similarity': 0.0,
-                    'rhythm_similarity': sim_from_dist(rhythm_dist) if rhythm_dist is not None else 0.0,
-                    'melodic_similarity': sim_from_dist(melody_dist) if melody_dist is not None else 0.0,
-                    'structural_similarity': sim_from_dist(structure_dist) if structure_dist is not None else 0.0,
+                    'tempo_similarity': spatial.tempo_similarity if spatial else breakdown.get('tempo_similarity', 0.0),
+                    'loudness_similarity': spatial.loudness_similarity if spatial else breakdown.get('loudness_similarity', 0.0),
+                    'rhythm_similarity': spatial.rhythm_similarity if spatial else breakdown.get('rhythm_similarity', 0.0),
+                    'melodic_similarity': spatial.melodic_similarity if spatial else breakdown.get('melodic_similarity', 0.0),
+                    'structural_similarity': spatial.structural_similarity if spatial else breakdown.get('structural_similarity', 0.0),
                 },
-                'best_segment': {
-                    'uploaded': match['a'],
-                    'candidate': match['b']
-                },
-                'key_signature': cand_feats.key_signature,
-                'time_signature': cand_feats.time_signature,
-                'note_density': cand_feats.note_density,
-                'melodic_range': cand_feats.melodic_range,
-                'rhythmic_complexity': cand_feats.rhythmic_complexity,
+                'key_signature': piece.key_signature,
+                'time_signature': piece.time_signature,
+                'note_density': piece.note_density,
+                'melodic_range': piece.melodic_range,
+                'rhythmic_complexity': piece.rhythmic_complexity,
                 'structural_features': {
-                    'passage_count': len(cand_feats.structural_features.passages) if cand_feats.structural_features else 0,
-                    'melodic_contour_length': len(cand_feats.structural_features.melodic_contour) if cand_feats.structural_features else 0,
-                    'repetition_patterns': len(cand_feats.structural_features.repetition_patterns) if cand_feats.structural_features else 0
+                    'passage_count': len(piece.structural_features.passages) if piece.structural_features else 0,
+                    'melodic_contour_length': len(piece.structural_features.melodic_contour) if piece.structural_features else 0,
+                    'repetition_patterns': len(piece.structural_features.repetition_patterns) if piece.structural_features else 0
                 }
             })
         
@@ -252,10 +338,16 @@ def upload_file():
                 'title': uploaded_features.title,
                 'composer': uploaded_features.composer
             }
+            # Create weights dict for AI explanation
+            metric_weights = {
+                'melody': melody_weight,
+                'rhythm': rhythm_weight,
+                'structure': structure_weight
+            }
             explanation = generate_explanation_safe(
                 uploaded_file=uploaded_info,
                 top_result=top_result,
-                metric_weights=weights
+                metric_weights=metric_weights
             )
             results['ai_explanation'] = explanation
             print("✅ AI explanation generated")

@@ -14,11 +14,20 @@ music-analytic-llm/
 │   │   ├── data_models.py        # Data structures and types
 │   │   ├── parser.py            # Kern format parser
 │   │   ├── feature_extractor.py # Feature extraction registry
-│   │   └── analyzer.py           # Main analyzer
+│   │   ├── analyzer.py           # Main analyzer
+│   │   ├── structural_analyzer.py # Structural pattern analysis
+│   │   ├── segment_extractor.py   # Melody segment extraction
+│   │   ├── comprehensive_similarity.py # Orchestrates all similarity methods
+│   │   ├── alignment_similarity.py   # Sequence alignment similarity
+│   │   ├── spatial_similarity.py    # Spatial/metric-based similarity
+│   │   ├── structural_similarity.py  # Structural pattern similarity
+│   │   ├── music21_adapter.py       # music21 library integration
+│   │   ├── similarity_music21.py    # music21-based similarity (web interface)
+│   │   └── ai_explanation.py        # AI-generated explanations
 │   └── utils/                    # Utility modules
 │       ├── __init__.py
 │       ├── normalization.py     # Feature normalization
-│       ├── similarity.py        # Similarity calculation
+│       ├── similarity.py        # Basic similarity calculation
 │       └── export.py            # Export utilities
 ├── Themes/                       # Music data directory
 ├── main.py                      # Main entry point
@@ -80,7 +89,27 @@ music-analytic-llm/
 - **Melody**: Range, pitch classes, intervals, contour
 - **Structure**: Key signatures, time signatures, form
 
-### 4. Main Analyzer (`src/core/analyzer.py`)
+### 4. Structural Analyzer (`src/core/structural_analyzer.py`)
+
+**Purpose**: Analyzes musical structure, passages, and repetition patterns.
+
+**Key Features**:
+- Passage extraction and analysis
+- Repetition pattern detection
+- Melodic contour analysis
+- Structural feature extraction
+
+### 5. Segment Extractor (`src/core/segment_extractor.py`)
+
+**Purpose**: Extracts and analyzes melody segments for detailed comparison.
+
+**Key Features**:
+- Segment extraction by length
+- Overlapping segment generation
+- Segment feature calculation
+- Note sequence extraction
+
+### 6. Main Analyzer (`src/core/analyzer.py`)
 
 **Purpose**: Orchestrates the entire analysis pipeline with efficient batch processing.
 
@@ -98,6 +127,141 @@ music-analytic-llm/
 - Progress tracking
 - Error recovery
 - Caching support
+
+### 7. Comprehensive Similarity (`src/core/comprehensive_similarity.py`)
+
+**Purpose**: Orchestrates all similarity analysis methods into a unified interface.
+
+**Key Features**:
+- Combines spatial, alignment, and structural similarity
+- Configurable weights for different metrics
+- Segment-based analysis
+- Detailed similarity breakdowns
+
+**Dependencies**:
+- Uses `SpatialSimilarityCalculator`
+- Uses `AlignmentSimilarity`
+- Uses `StructuralSimilarityAnalyzer`
+- Uses `SegmentExtractor`
+
+### 8. Alignment Similarity (`src/core/alignment_similarity.py`)
+
+**Purpose**: Calculates similarity using sequence alignment techniques.
+
+**Key Features**:
+- Pitch sequence alignment
+- Rhythm similarity calculation
+- Structural similarity from intervals
+- Edit distance computation
+
+### 9. Spatial Similarity (`src/core/spatial_similarity.py`)
+
+**Purpose**: Calculates similarity using spatial/metric-based approaches.
+
+**Key Features**:
+- Feature vector comparison
+- Histogram-based similarity
+- Structural pattern matching
+- Configurable feature weights
+
+### 10. Structural Similarity (`src/core/structural_similarity.py`)
+
+**Purpose**: Analyzes similarity based on structural patterns and form.
+
+**Key Features**:
+- Passage structure comparison
+- Repetition pattern matching
+- Contour similarity
+- Form analysis
+
+### 11. Music21 Adapter (`src/core/music21_adapter.py`)
+
+**Purpose**: Provides music21 library integration for advanced analysis.
+
+**Key Features**:
+- Humdrum/**kern file parsing via music21
+- Advanced feature extraction
+- Structural analysis
+- Repeat expansion
+
+### 12. Similarity Music21 (`src/core/similarity_music21.py`)
+
+**Purpose**: music21-based similarity implementation for web interface.
+
+**Key Features**:
+- Segment vector extraction
+- nPVI (Normalized Pairwise Variability Index) calculation
+- Sliding-window segment comparison
+- Category-based distance calculation
+
+**Used By**: Web interface for real-time similarity search
+
+### 13. AI Explanation (`src/core/ai_explanation.py`)
+
+**Purpose**: Generates AI-powered explanations for similarity results.
+
+**Key Features**:
+- OpenAI API integration
+- Natural language explanations
+- Similarity breakdown descriptions
+- Safe error handling
+
+## 🔗 Module Relationships
+
+### Core Analysis Pipeline
+```
+KernParser → StructuralAnalyzer → MusicFeatures
+     ↓
+FeatureExtractor → AdvancedFeatureExtractor
+     ↓
+MusicAnalyzer → ComprehensiveSimilarityAnalyzer
+```
+
+### Similarity Analysis Architecture
+```
+ComprehensiveSimilarityAnalyzer (orchestrator)
+    ├── SegmentExtractor (segment extraction)
+    ├── SpatialSimilarityCalculator (metric-based)
+    ├── AlignmentSimilarity (sequence alignment)
+    └── StructuralSimilarityAnalyzer (pattern-based)
+```
+
+### Web Interface Dependencies
+```
+web_interface.py
+    ├── MusicAnalyzer (main analysis)
+    ├── ComprehensiveSimilarityAnalyzer (comprehensive similarity)
+    ├── similarity_music21 (music21-based similarity)
+    ├── Music21Adapter (music21 parsing)
+    └── ai_explanation (AI explanations)
+```
+
+### Why All Files Are Necessary
+
+All 14 Python files in `src/core/` serve distinct purposes:
+
+1. **Core Infrastructure** (4 files):
+   - `data_models.py`: Foundation data structures
+   - `parser.py`: File parsing
+   - `feature_extractor.py`: Feature extraction system
+   - `analyzer.py`: Main orchestration
+
+2. **Structural Analysis** (2 files):
+   - `structural_analyzer.py`: Used by parser for structure analysis
+   - `segment_extractor.py`: Used by similarity modules for segment extraction
+
+3. **Similarity Methods** (4 files):
+   - `comprehensive_similarity.py`: Orchestrates all methods
+   - `alignment_similarity.py`: Sequence alignment approach
+   - `spatial_similarity.py`: Metric-based approach
+   - `structural_similarity.py`: Pattern-based approach
+
+4. **Integration & Specialized** (4 files):
+   - `music21_adapter.py`: music21 library integration (used by parser)
+   - `similarity_music21.py`: music21-based similarity (used by web interface)
+   - `ai_explanation.py`: AI explanations (used by web interface)
+
+Each module has a clear, non-overlapping responsibility following the Single Responsibility Principle.
 
 ## 🛠️ Utility Modules
 

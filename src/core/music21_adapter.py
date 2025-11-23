@@ -29,8 +29,29 @@ class Music21Adapter:
             # Import inside to avoid hard dependency when disabled
             from music21 import converter, meter, repeat, interval
 
+            # Read and pre-clean problematic directives (e.g., *MX) to avoid parser warnings
+            # This matches the approach in similarity_music21.py
+            try:
+                with open(file_path, 'r', encoding='utf-8', errors='ignore') as fh:
+                    raw = fh.read()
+            except Exception:
+                raw = None
+
+            # Clean unsupported directives before parsing
+            if raw is not None:
+                cleaned_lines = []
+                for line in raw.splitlines():
+                    # Drop incorrect/unsupported meter directive "*MX" lines
+                    if line.startswith('*MX'):
+                        continue
+                    cleaned_lines.append(line)
+                cleaned = "\n".join(cleaned_lines)
+                score = converter.parseData(cleaned, format='humdrum')
+            else:
+                # Fallback to direct parsing if file read fails
+                score = converter.parse(file_path, format='humdrum')
+
             # Parse and expand repeats for consistency
-            score = converter.parse(file_path, format='humdrum')
             try:
                 score = repeat.Expander(score).process()
             except Exception:

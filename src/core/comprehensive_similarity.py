@@ -116,13 +116,19 @@ class ComprehensiveSimilarityAnalyzer:
                 
                 if segments1 and segments2:
                     # Find best alignment between segments
-                    best_alignment, offset1, offset2 = self.alignment_similarity.find_best_alignment(
-                        segments1[0], segments2[0]
-                    )
-                    alignment_result = best_alignment
-                    
-                    # Calculate segment similarity
-                    segment_similarity = self._calculate_segment_similarity(segments1, segments2)
+                    # Only use first segment if both have segments
+                    try:
+                        best_alignment, offset1, offset2 = self.alignment_similarity.find_best_alignment(
+                            segments1[0], segments2[0]
+                        )
+                        alignment_result = best_alignment
+                        
+                        # Calculate segment similarity
+                        segment_similarity = self._calculate_segment_similarity(segments1, segments2)
+                    except (IndexError, ValueError) as e:
+                        # If segment alignment fails, skip alignment analysis
+                        # Spatial and structural similarity will still be calculated
+                        pass
             
             except Exception as e:
                 print(f"Warning: Could not perform segment analysis: {e}")

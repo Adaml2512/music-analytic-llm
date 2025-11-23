@@ -77,7 +77,8 @@ class SegmentExtractor:
             all_notes = self._extract_all_notes(music_lines)
             
             # Validate segment bounds
-            if start_note < 0 or end_note >= len(all_notes) or start_note >= end_note:
+            # Note: end_note is exclusive (like Python slicing), so end_note == len(all_notes) is valid
+            if start_note < 0 or end_note > len(all_notes) or start_note >= end_note:
                 raise ValueError(f"Invalid segment bounds: {start_note}-{end_note} (total notes: {len(all_notes)})")
             
             # Extract segment
@@ -124,10 +125,20 @@ class SegmentExtractor:
             segments = []
             step = segment_length - overlap
             
+            # Handle files with fewer notes than segment_length
+            if len(all_notes) < segment_length:
+                # Use all available notes as a single segment
+                if len(all_notes) > 0:
+                    segment = self.extract_segment(file_path, 0, len(all_notes))
+                    segments.append(segment)
+                return segments
+            
+            # Extract segments - ensure end doesn't exceed total notes
             for start in range(0, len(all_notes) - segment_length + 1, step):
-                end = start + segment_length
-                segment = self.extract_segment(file_path, start, end)
-                segments.append(segment)
+                end = min(start + segment_length, len(all_notes))
+                if start < end:  # Only extract if valid
+                    segment = self.extract_segment(file_path, start, end)
+                    segments.append(segment)
             
             return segments
             
@@ -215,7 +226,11 @@ class SegmentExtractor:
         
         # Tempo estimation (simplified for segments)
         avg_duration = sum(durations) / len(durations) if durations else 1.0
-        features['tempo'] = max(60.0, min(200.0, 120.0 / avg_duration))
+        # Avoid division by zero
+        if avg_duration > 0:
+            features['tempo'] = max(60.0, min(200.0, 120.0 / avg_duration))
+        else:
+            features['tempo'] = 120.0  # Default tempo
         
         # Skip loudness features since Kern files don't contain dynamic markings
         features['average_loudness'] = 4.0  # Default middle value
