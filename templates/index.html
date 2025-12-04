@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ScoreSense - Music Similarity Finder</title>
-    <script src="http://verovio-script.humdrum.org/scripts/verovio-toolkit-wasm.js"></script>
+    <script src="https://verovio-script.humdrum.org/scripts/verovio-toolkit-wasm.js" 
+            onerror="console.error('Failed to load Verovio script. Check network connection and HTTPS support.')"
+            onload="console.log('Verovio script loaded successfully')"></script>
     <style>
         * {
             margin: 0;
@@ -760,6 +762,7 @@
                         window.dispatchEvent(new Event('verovioReady'));
                         return true;
                     } else {
+                        console.log('Verovio not yet available, waiting...');
                         return false;
                     }
                 } catch (error) {
@@ -770,6 +773,14 @@
             
             // Try immediate initialization first
             if (doInit()) {
+                return;
+            }
+            
+            // Wait for script to load first
+            if (document.readyState === 'loading') {
+                window.addEventListener('load', () => {
+                    setTimeout(initVerovio, 500);
+                });
                 return;
             }
             
@@ -819,24 +830,42 @@
                 }
             }, 200);
             
-            // Stop checking after 15 seconds
+            // Stop checking after 20 seconds (increased for slower connections)
             setTimeout(() => {
                 clearInterval(checkVerovio);
                 if (!verovioToolkit) {
-                    console.error('❌ Verovio failed to initialize after 15 seconds');
+                    console.error('❌ Verovio failed to initialize after 20 seconds');
+                    console.error('   Check browser console for script loading errors');
+                    console.error('   Verify HTTPS connection to verovio-script.humdrum.org');
+                    // Show user-friendly error
+                    const errorMsg = 'Verovio music notation library failed to load. Please refresh the page.';
+                    if (typeof showStatus === 'function') {
+                        showStatus(errorMsg, 'error');
+                    }
                 }
-            }, 15000);
+            }, 20000);
         }
         
         // Initialize when DOM is ready
         document.addEventListener("DOMContentLoaded", () => {
-            initVerovio();
+            console.log('DOM loaded, initializing Verovio...');
+            // Wait a bit for script to load
+            setTimeout(initVerovio, 500);
         });
         
         // Also try to init if script loads after DOM is ready
         if (document.readyState === 'complete' || document.readyState === 'interactive') {
-            setTimeout(initVerovio, 100);
+            console.log('Document already ready, initializing Verovio...');
+            setTimeout(initVerovio, 500);
         }
+        
+        // Fallback: try after window load
+        window.addEventListener('load', () => {
+            if (!verovioToolkit) {
+                console.log('Window loaded, retrying Verovio initialization...');
+                setTimeout(initVerovio, 1000);
+            }
+        });
         
         // Load metric weights from localStorage or use defaults
         function loadMetricWeights() {
