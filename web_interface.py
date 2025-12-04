@@ -474,6 +474,15 @@ def get_file_content(file_id):
     
     return jsonify({'error': 'File not found'}), 404
 
+@app.route('/health')
+def health():
+    """Health check endpoint for monitoring."""
+    return jsonify({
+        'status': 'healthy',
+        'analyzer_loaded': analyzer is not None,
+        'total_files': len(analyzer.features_list) if analyzer else 0
+    })
+
 
 if __name__ == '__main__':
     print("🎵 ScoreSense Web Interface")
@@ -487,11 +496,16 @@ if __name__ == '__main__':
     else:
         print("❌ Failed to load analyzer")
     
-    print("📱 Open your browser to: http://localhost:3000")
+    # Production environment configuration: read from environment variables
+    port = int(os.environ.get('PORT', 3000))
+    debug = os.environ.get('DEBUG', 'False').lower() == 'true'
+    
+    print(f"📱 Open your browser to: http://localhost:{port}")
+    print(f"🔧 Debug mode: {debug}")
     print("=" * 40)
     
     try:
-        app.run(debug=True, host='0.0.0.0', port=3000)
+        app.run(debug=debug, host='0.0.0.0', port=port)
     except Exception as e:
         print(f"❌ Error starting server: {e}")
         import traceback
