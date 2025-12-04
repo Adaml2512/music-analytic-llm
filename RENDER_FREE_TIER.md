@@ -2,24 +2,46 @@
 
 This guide is specifically for deploying on Render's **free tier** without persistent disks.
 
+## ⚠️ Critical Requirements
+
+**IMPORTANT**: For the program to work when users upload files, you **MUST** include:
+
+1. ✅ `results/full_results.json` - Pre-analyzed database features
+2. ✅ `Themes/` folder - Original theme files (required for segment alignment)
+
+**Why Themes folder is needed**: When comparing uploaded files, the program reads original theme files from `Themes/` for segment-based similarity analysis. Without it, segment alignment will fail.
+
+See [THEMES_REQUIREMENT.md](./THEMES_REQUIREMENT.md) for detailed explanation.
+
 ## 🎯 Solution: Include Data in Git Repository
 
 Since free tier doesn't support persistent disks, we'll include the data files directly in your Git repository.
 
 ## 📋 Pre-Deployment Steps
 
-### Option 1: Include Data in Repository (Recommended if file < 100MB)
+### Option 1: Include Data in Repository (Recommended if files < 500MB total)
 
-1. **Check file size**:
+1. **Check file sizes**:
 ```bash
+# Check results file
 ls -lh results/full_results.json
+
+# Check Themes folder size
+du -sh Themes/
 ```
 
-2. **If file is reasonable size (< 100MB)**:
+2. **If files are reasonable size (< 500MB total)**:
    - ✅ Commit `results/full_results.json` to your repository
-   - ✅ Add to Git: `git add results/full_results.json`
-   - ✅ Commit: `git commit -m "Add analysis results for deployment"`
-   - ✅ Push: `git push`
+   - ✅ Commit `Themes/` folder to your repository
+   - ✅ Add to Git: 
+     ```bash
+     git add results/full_results.json
+     git add Themes/
+     git commit -m "Add analysis results and Themes folder for deployment"
+     git push
+     ```
+
+**Note**: Make sure `Themes/` is NOT in `.gitignore` (it's commented out by default).
 
 3. **Update .gitignore** (if needed):
    Make sure `results/full_results.json` is NOT ignored:
@@ -272,21 +294,42 @@ For free tier (512MB RAM):
 | < 10MB | ✅ Include in Git |
 | 10-50MB | ✅ Include in Git (acceptable) |
 | 50-100MB | ⚠️ Consider GitHub Releases |
-| > 100MB | ❌ Use GitHub Releases or external storage |
+| 100-500MB | ⚠️ Include in Git (acceptable, but slow) |
+| > 500MB | ❌ Use subset, Git LFS, or external storage |
+
+**Total Size Consideration**:
+- `results/full_results.json`: Usually 10-100MB
+- `Themes/` folder: Can be 100MB-1GB+
+- **Total**: Keep under 500MB for smooth Git operations
 
 ## 🚀 Quick Start (Free Tier)
 
-1. **Check your data file size**:
+1. **Check your file sizes**:
 ```bash
+# Check results file
 du -h results/full_results.json
+
+# Check Themes folder
+du -sh Themes/
 ```
 
-2. **If < 50MB, commit to Git**:
+2. **If total < 500MB, commit to Git**:
 ```bash
+# Add both required files
 git add results/full_results.json
-git commit -m "Add results for deployment"
+git add Themes/
+
+# Verify Themes is not ignored
+git check-ignore Themes/  # Should return nothing
+
+# Commit and push
+git commit -m "Add results and Themes folder for deployment"
 git push
 ```
+
+3. **Verify in repository**:
+   - Check GitHub to ensure `Themes/` folder is included
+   - Verify `results/full_results.json` is present
 
 3. **Deploy on Render**:
    - Connect repository

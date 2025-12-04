@@ -52,7 +52,9 @@ class ComprehensiveSimilarityAnalyzer:
         self.segment_length = segment_length
         
         # Cache for segments to avoid re-reading files
+        # Limit cache size to prevent memory issues (keep only last 100 files)
         self._segment_cache: Dict[str, List[MelodySegment]] = {}
+        self._max_cache_size = 100  # Limit cache to prevent memory issues
         
         # Default alignment weights
         self.alignment_weights = alignment_weights or {
@@ -64,6 +66,12 @@ class ComprehensiveSimilarityAnalyzer:
     def _get_cached_segments(self, file_path: str):
         """Get segments from cache or extract and cache them."""
         if file_path not in self._segment_cache:
+            # Limit cache size - remove oldest entries if cache is full
+            if len(self._segment_cache) >= self._max_cache_size:
+                # Remove first (oldest) entry
+                oldest_key = next(iter(self._segment_cache))
+                del self._segment_cache[oldest_key]
+            
             try:
                 segments = self.segment_extractor.extract_theme_segments(
                     file_path, self.segment_length
@@ -74,6 +82,10 @@ class ComprehensiveSimilarityAnalyzer:
                 print(f"Warning: Could not extract segments from {file_path}: {e}")
                 self._segment_cache[file_path] = []
         return self._segment_cache[file_path]
+    
+    def clear_cache(self):
+        """Clear segment cache to free memory."""
+        self._segment_cache.clear()
     
     def analyze_similarity(self, 
                           features1: Union[MusicFeatures, str], 

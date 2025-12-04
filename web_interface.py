@@ -300,31 +300,57 @@ def upload_file():
         
         # Use ComprehensiveSimilarityAnalyzer for fair comparison
         print("🔍 Comparing against database using ComprehensiveSimilarityAnalyzer...")
-        print("   Note: Segment extraction uses caching - first comparison may be slower, but subsequent comparisons will be faster")
-        print("   All features are already analyzed - only comparing, not re-analyzing")
+        print("   Note: Using two-phase approach for memory efficiency")
+        print("   Phase 1: Fast spatial similarity to find top candidates")
+        print("   Phase 2: Detailed analysis on top candidates only")
         similarity_analyzer.spatial_calculator.weights = spatial_weights
         similarity_analyzer.alignment_weights = alignment_weights
         
-        # Calculate similarities with all database files
-        # All files are already analyzed with music21 (cached), so we just compare features
-        # Segment extraction will read files, but this is necessary for alignment analysis
-        similarities = []
-        total_files = len(analyzer.features_list)
-        print(f"🔍 Comparing against {total_files} database files...")
+        # Two-phase approach for memory efficiency:
+        # Phase 1: Fast spatial similarity (no file I/O) to find top candidates
+        # Phase 2: Detailed comprehensive analysis only on top candidates
         
+        total_files = len(analyzer.features_list)
+        print(f"🔍 Phase 1: Fast spatial similarity on {total_files} database files...")
+        
+        # Phase 1: Quick spatial similarity (memory efficient, no file I/O)
+        spatial_similarities = []
         for idx, piece in enumerate(analyzer.features_list):
             try:
                 # Skip if this is the same file as the uploaded file
-                # Compare by file_id (most reliable) or file_path
                 if (piece.file_id == uploaded_file_id or 
                     (uploaded_original_path and piece.file_path == uploaded_original_path)):
-                    # This is the uploaded file itself - skip it
                     continue
                 
-                # All database files are already analyzed with music21 (same as uploaded file)
-                # No need to re-analyze - just use the features directly
+                # Fast spatial similarity only (no segment extraction, no file I/O)
+                spatial_result = similarity_analyzer.spatial_calculator.calculate_similarity(
+                    uploaded_features, 
+                    piece
+                )
                 
-                # Use comprehensive similarity analysis (same method for both)
+                if spatial_result and spatial_result.overall_similarity >= 0:
+                    spatial_similarities.append((piece, spatial_result.overall_similarity))
+                
+                # Progress indicator every 500 files (less frequent for speed)
+                if (idx + 1) % 500 == 0:
+                    print(f"   Processed {idx + 1}/{total_files} files...")
+                    
+            except Exception as e:
+                print(f"⚠️  Error in spatial comparison with {piece.file_id}: {e}")
+                continue
+        
+        # Sort by spatial similarity and take top candidates
+        spatial_similarities.sort(key=lambda x: x[1], reverse=True)
+        top_candidates = spatial_similarities[:100]  # Top 100 for detailed analysis
+        
+        print(f"✅ Phase 1 complete. Found {len(spatial_similarities)} matches.")
+        print(f"🔍 Phase 2: Detailed comprehensive analysis on top {len(top_candidates)} candidates...")
+        
+        # Phase 2: Detailed comprehensive analysis only on top candidates
+        similarities = []
+        for idx, (piece, spatial_sim) in enumerate(top_candidates):
+            try:
+                # Use comprehensive similarity analysis (with segments) for top candidates
                 result = similarity_analyzer.analyze_similarity(
                     uploaded_features, 
                     piece,
@@ -334,12 +360,27 @@ def upload_file():
                 if result and result.overall_similarity >= 0:
                     similarities.append((piece, result))
                 
-                # Progress indicator every 100 files
-                if (idx + 1) % 100 == 0:
-                    print(f"   Processed {idx + 1}/{total_files} files...")
+                # Progress indicator
+                if (idx + 1) % 10 == 0:
+                    print(f"   Detailed analysis: {idx + 1}/{len(top_candidates)}...")
                     
             except Exception as e:
-                print(f"⚠️  Error comparing with {piece.file_id}: {e}")
+                print(f"⚠️  Error in comprehensive comparison with {piece.file_id}: {e}")
+                # Fallback to spatial similarity if comprehensive fails
+                from src.core.comprehensive_similarity import ComprehensiveSimilarityResult
+                from src.core.spatial_similarity import SpatialSimilarityResult
+                spatial_only = similarity_analyzer.spatial_calculator.calculate_similarity(
+                    uploaded_features, piece
+                )
+                if spatial_only:
+                    result = ComprehensiveSimilarityResult(
+                        overall_similarity=spatial_only.overall_similarity,
+                        spatial_similarity=spatial_only,
+                        alignment_similarity=None,
+                        segment_similarity=None,
+                        structural_similarity=None
+                    )
+                    similarities.append((piece, result))
                 continue
         
         # Sort by similarity (descending)
@@ -358,7 +399,10 @@ def upload_file():
         
         top_matches = filtered_matches[:10]
         
-        print(f"✅ Comparison complete! Found {len(similarities)} similar pieces")
+        # Clear segment cache to free memory
+        similarity_analyzer.clear_cache()
+        
+        print(f"✅ Comparison complete! Found {len(filtered_matches)} similar pieces (showing top 10)")
         
         # Prepare results
         results = {
