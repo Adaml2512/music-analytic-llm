@@ -1,5 +1,5 @@
 !!!ACO: Classical; RSC
-!!!COM: Kodály, Zoltán
+!!!COM: Kodly, Zoltn
 !!!CDT: 1882/12/16/-1967/03/06/
 !!!CNT: Hungarian
 !!!EEV: Version 1.05
@@ -21,7 +21,7 @@
 !!DEBUGGING: . . 1933(prf) . (K63) . . . . . . . .
 **kern
 *clefG2
-*k[]
+*k[E]
 *E:
 *M2/4
 =

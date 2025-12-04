@@ -1,5 +1,5 @@
 !!!ACO: Classical; RSC
-!!!COM: Francoeur, François
+!!!COM: Francoeur, Franois
 !!!CDT: 1698/09/21/-1787/08/05/
 !!!CNT: French
 !!!EEV: Version 1.05
@@ -17,7 +17,7 @@
 !!DEBUGGING: f214 % . % N/A % N/A % F214 % . % x % Sicilienne % violn, piano % Arr. by Kreisler % Sicilienne et Rigaudon % FRANCOEUR, Fran&ccedil;ois % 1698
 **kern
 *clefG2
-*k[f#c#]
+*k[b]
 *b:
 *M6/8
 8f#/

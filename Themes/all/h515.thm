@@ -20,7 +20,7 @@
 !!DEBUGGING: h515 % . % -1780 % Eszterh&aacute;za % H515 % B. & H. No. 35 % a % 1 % piano % . % Sonata in C % HAYDN, Franz Josef % 1732
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M2/2
 8.cc\L

@@ -19,7 +19,7 @@
 !!DEBUGGING: r169 % . % 1902-1903 % Paris % R169 % . % b % 3 % string % . % Quartet in F % RAVEL, Maurice % 1875
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M4/4
 !! ! NB. Key & key signature disagree.

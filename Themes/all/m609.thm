@@ -21,7 +21,7 @@
 !!DEBUGGING: m609 % . % 1775(prf) % Salzburg % M609 % K 208 % b % . % orchestra % Overture % Il Re Pastore % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M4/4
 !! ! NB. Key & key signature disagree.

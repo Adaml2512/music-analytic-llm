@@ -21,7 +21,7 @@
 !!DEBUGGING: h558 % . % 1786 % Eszterh&aacute;za % H558 % B. & H. No. 82 % b % 4 % orchestra % "L'Ours" % Symphony in C % HAYDN, Franz Josef % 1732
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M2/4
 !! ! NB. Key & key signature disagree.

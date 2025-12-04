@@ -17,7 +17,7 @@
 !!DEBUGGING: p5 % . % 1920?(p) % Leipzig % P5 % . % x % . % organ % . % Toccata in C % PACHELBEL, Johann % 1653
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M4/4
 =

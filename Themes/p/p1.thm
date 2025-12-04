@@ -16,7 +16,7 @@
 !!DEBUGGING: p1 % . % n.d. % ? % P1 % . % x % . % organ % . % Ciacona in D Minor % PACHELBEL, Johann % 1653
 **kern
 *clefG2
-*k[]
+*k[D]
 *D:
 *M3/4
 =

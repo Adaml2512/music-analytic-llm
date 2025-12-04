@@ -1,5 +1,5 @@
 !!!ACO: Classical; RSC
-!!!COM: Francoeur, François
+!!!COM: Francoeur, Franois
 !!!CDT: 1698/09/21/-1787/08/05/
 !!!CNT: French
 !!!EEV: Version 1.05
@@ -15,7 +15,7 @@
 !!DEBUGGING: f208 % . % 1720 % Paris % F208 % . % x % . % violn, piano % . % Siciliano % FRANCOEUR, Fran&ccedil;ois % 1698
 **kern
 *clefG2
-*k[b-]
+*k[d]
 *d:
 *M6/8
 8a/

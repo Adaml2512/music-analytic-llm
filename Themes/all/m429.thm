@@ -16,7 +16,7 @@
 !!DEBUGGING: m429 % . % 1779-1780 % Salzburg? % M429 % K 315 % x % . % flt, orchestra % . % Andante in C % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M2/4
 =

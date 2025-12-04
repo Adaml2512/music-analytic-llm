@@ -18,7 +18,7 @@
 !!DEBUGGING: m803 % . % 1788 % Vienna % M803 % K 545 % x % 3 % piano % . % Sonata in C % c1786(p) % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M2/4
 8gg\L

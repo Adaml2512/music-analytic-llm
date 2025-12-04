@@ -19,7 +19,7 @@
 !!DEBUGGING: m485 % . % 1785 % Vienna % M485 % K 482 % a % 1 % piano, orchestra % . % Concerto in E Flat % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[b-e-a-]
+*k[E-]
 *E-:
 *M4/4
 =

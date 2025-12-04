@@ -19,7 +19,7 @@
 !!DEBUGGING: v7 % 498 % 1924-1925 % London % V7 % . % a % 3 % violn, string orchestra % . % Concerto Accademico in D Minor % VAUGHAN WILLIAMS, Ralph % 1872
 **kern
 *clefG2
-*k[]
+*k[D]
 *D:
 *M6/8
 !! ! NB. Key & key signature disagree.

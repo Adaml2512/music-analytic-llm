@@ -20,7 +20,7 @@
 !!DEBUGGING: m453 % . % 1777 % Salzburg % M453 % K 271 % b % 3 % piano, orchestra % . % Concerto in E Flat % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[b-e-a-]
+*k[A-]
 *A-:
 *M3/4
 !! ! NB. Key & key signature disagree.

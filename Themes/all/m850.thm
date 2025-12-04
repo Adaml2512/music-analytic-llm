@@ -18,7 +18,7 @@
 !!DEBUGGING: m850 % . % 1782? or c1788? % Vienna % M850 % K 404 % x % 2 % violn, piano % . % Sonata in C % c1786(p) % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M2/4
 8gg\L

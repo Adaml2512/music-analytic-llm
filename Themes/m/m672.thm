@@ -18,7 +18,7 @@
 !!DEBUGGING: m672 % 325 % 1789 % Vienna % M672 % K 575 % x % 3 % string % . % Quartet in D % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[f#c#]
+*k[D]
 *D:
 *M3/4
 16ff#\LL

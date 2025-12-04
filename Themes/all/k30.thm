@@ -19,7 +19,7 @@
 !!DEBUGGING: k30 % . % 1940 % Moscow? % K30 % . % aa % 1 % violn, orchestra % . % Concerto % KHACHATURIAN, Aram % 1903
 **kern
 *clefG2
-*k[]
+*k[D]
 *D:
 *M4/4
 *>[A,A,B,B,C]

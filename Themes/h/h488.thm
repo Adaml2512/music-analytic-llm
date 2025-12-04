@@ -18,7 +18,7 @@
 !!DEBUGGING: h488 % . % -1797 % Vienna % H488 % . % x % 2: Fantasia % string % . % Quartet in E Flat % HAYDN, Franz Josef % 1732
 **kern
 *clefG2
-*k[]
+*k[B]
 *B:
 *M3/4
 =

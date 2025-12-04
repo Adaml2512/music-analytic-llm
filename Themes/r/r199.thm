@@ -14,10 +14,10 @@
 !!!theme: AB
 !!!title1: Tzigane
 !!!statkey: d
-!!DEBUGGING: r199 % 378 % 1924 % Montfort-l’Amaury % R199 % . % ab % Intro % violn, orchestra % . % Tzigane % RAVEL, Maurice % 1875
+!!DEBUGGING: r199 % 378 % 1924 % Montfort-lAmaury % R199 % . % ab % Intro % violn, orchestra % . % Tzigane % RAVEL, Maurice % 1875
 **kern
 *clefG2
-*k[b-]
+*k[d]
 *d:
 *M2/4
 8ff\L

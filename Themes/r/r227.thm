@@ -18,7 +18,7 @@
 !!DEBUGGING: r227 % . % 1912 % Meiningen % R227 % 123 % x % 2 % orchestra % . % Konzert im Alten Stil % REGER, Max % 1873
 **kern
 *clefG2
-*k[]
+*k[a]
 *a:
 *M3/4
 =

@@ -19,7 +19,7 @@
 !!DEBUGGING: r371 % 387 % ? % ? % R371 % . % a % 5: Can-Can % orchestra % Ballet % La Boutique Fantasque % ROSSINI, Gioachino Antonio % 1792
 **kern
 *clefG2
-*k[]
+*k[A-]
 *A-:
 *M2/4
 *>[A,B,B,C]

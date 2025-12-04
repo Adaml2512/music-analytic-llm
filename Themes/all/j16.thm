@@ -1,5 +1,5 @@
 !!!ACO: Classical; RSC
-!!!COM: Janácek, Leos
+!!!COM: Jancek, Leos
 !!!CDT: 1854/07/03/-1928/08/12/
 !!!CNT: Czech
 !!!EEV: Version 1.05
@@ -23,7 +23,7 @@
 !!DEBUGGING: . . 1927(p) Vienna (J16) . . . . . . . .
 **kern
 *clefG2
-*k[]
+*k[A-]
 *A-:
 *M2/4
 =

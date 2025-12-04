@@ -19,7 +19,7 @@
 !!DEBUGGING: m550 % 318 % ?(composed sep.) % ? % M550 % K 605 No. 3 % a % . % orchestra % . % Deutsche T&auml;nze % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M3/4
 =

@@ -19,7 +19,7 @@
 !!DEBUGGING: h683 % . % ? % ? % H683 % . % b % 1 % orchestra % "Toy Symphony" % Symphony in C % HAYDN, Franz Josef % 1732
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M4/4
 =

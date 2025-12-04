@@ -12,18 +12,18 @@
 !!!YEN: United States of America
 !!!date: 1929///-1931
 !!!instrument: piano, orchestra
-!!!place: Montfort///-l’Amaury
+!!!place: Montfort///-lAmaury
 !!!splace: France, Paris
 !!!theme: A
 !!!title1: Concerto
 !!!title2: 1st Movement
 !!!statkey: G
-!!DEBUGGING: r127 % . % 1929-1931 % Montfort-l’Amaury % R127 % . % a % 1 % piano, orchestra % . % Concerto % RAVEL, Maurice % 1875
+!!DEBUGGING: r127 % . % 1929-1931 % Montfort-lAmaury % R127 % . % a % 1 % piano, orchestra % . % Concerto % RAVEL, Maurice % 1875
 !!SUPPLEMENTARY INFORMATION
 !!DEBUGGING: . . 1932(prf) Paris (R127) . . . . . . . .
 **kern
 *clefG2
-*k[f#]
+*k[G]
 *G:
 *M2/2
 =

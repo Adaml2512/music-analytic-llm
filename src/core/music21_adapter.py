@@ -162,9 +162,12 @@ class Music21Adapter:
             return features
 
         except Exception as e:
+            # Even if parsing fails, try to extract key signature from file
+            key_signature = self._extract_key_signature_from_file(file_path)
             return MusicFeatures(
                 file_path=file_path,
                 file_id=file_id,
+                key_signature=key_signature,
                 processing_errors=[str(e)],
                 extraction_time=time.time() - start_time,
             )
@@ -214,40 +217,49 @@ class Music21Adapter:
         return metadata
 
     def _extract_key_signature_from_file(self, file_path: str) -> str:
-        """Extract key signature from *k[...] markers in Kern file.
+        """Extract key signature from Kern file.
         
-        Returns the literal content from between the brackets (e.g., 'f#c#g#', 'b-e-a-').
+        The *k[...] marker contains sharps/flats list, but the actual key is specified
+        in a following line as *[key]: (e.g., *B-:, *C:, *E-:, *a:, *d:).
+        The key marker comes 1-2 lines after the *k[...] line.
+        
+        Returns the key signature name (e.g., 'B-', 'C', 'E-', 'a', 'd').
         """
         # Try multiple encodings
         encodings = ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1']
-        content = None
+        lines = None
         
         for encoding in encodings:
             try:
                 with open(file_path, 'r', encoding=encoding) as f:
-                    content = f.read()
+                    lines = f.readlines()
                     break
             except (UnicodeDecodeError, IOError):
                 continue
         
-        if content is None:
-            return ''  # Return empty string if file can't be read
+        if lines is None:
+            return 'C'  # Default to C major if file can't be read
         
-        # Look for key signature markers
-        for line in content.split('\n'):
-            line = line.strip()
-            # Look for *k[...] pattern
-            if line.startswith('*k[') and line.endswith(']'):
-                key_content = line[3:-1]  # Extract content between brackets
-                return key_content  # Return literal content
-            elif line.startswith('*k') and not line.startswith('*kern'):
-                # Handle cases like *k[f#c#] or *k[b-e-]
-                key_content = line[2:]
-                if key_content.startswith('[') and key_content.endswith(']'):
-                    key_content = key_content[1:-1]
-                    return key_content  # Return literal content
+        # Find *k[...] marker and look for key signature in following lines
+        for i, line in enumerate(lines):
+            stripped_line = line.strip()
+            # Look for *k[...] pattern (but not *kern)
+            if stripped_line.startswith('*k[') or (stripped_line.startswith('*k') and not stripped_line.startswith('*kern')):
+                # Check the next 2 lines (1-2 lines after *k[...]) for the key signature marker
+                for j in range(i + 1, min(i + 3, len(lines))):
+                    next_line = lines[j].strip()
+                    # Look for key signature marker like *B-:, *C:, *E-:, *a:, *d:
+                    # Format: *[key]: where key can be like "B-", "C", "E-", "a", "d"
+                    if next_line.startswith('*') and next_line.endswith(':'):
+                        # Extract key name (everything between * and :)
+                        key_name = next_line[1:-1]
+                        # Skip time signatures like *M4/4, *M3/4, etc. and other non-key markers
+                        if key_name and not key_name.startswith('M') and not key_name.startswith('clef'):
+                            # Return the key signature name
+                            return key_name
         
-        return ''  # Return empty string if no key signature found
+        # Default to C major if no key signature found
+        return 'C'
 
     def _compute_structural_features(self, score) -> StructuralFeatures:
         """Compute passages, melodic contour, and repetition patterns using music21."""

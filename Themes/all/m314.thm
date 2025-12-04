@@ -29,7 +29,7 @@
 !!DEBUGGING: . 306 1843(p) Leipzig (M314) 56 d 1 orchestra "Scotch" Symphony No. 3 in A Minor MENDELSSOHN, Felix 1809
 **kern
 *clefG2
-*k[]
+*k[E]
 *E:
 *M6/8
 !! ! NB. Key & key signature disagree.

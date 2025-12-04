@@ -19,7 +19,7 @@
 !!DEBUGGING: m462 % . % 1784 % Vienna % M462 % K 450 % a % 1 % piano, orchestra % . % Concerto in B Flat % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[b-e-]
+*k[B-]
 *B-:
 *M4/4
 8dd\L

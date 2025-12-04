@@ -19,7 +19,7 @@
 !!DEBUGGING: k25 % 267 % 1936 % Moscow % K25 % . % a: Intro % 2 % piano, orchestra % . % Concerto % KHACHATURIAN, Aram % 1903
 **kern
 *clefF4
-*k[]
+*k[D]
 *D:
 *M3/4
 *>[A,A,B]

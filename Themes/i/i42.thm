@@ -18,7 +18,7 @@
 !!DEBUGGING: i42 % . % 1904 % Paris % I42 % . % c % 1 % violn, piano % . % Sonata in C % I29 % 1851
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M9/8
 =

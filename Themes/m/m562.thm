@@ -18,7 +18,7 @@
 !!DEBUGGING: m562 % . % 1773 % Salzburg % M562 % K 188 % x % 3 % 2 flt, tromp, drum % . % Divertimento in C % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M3/4
 =

@@ -15,10 +15,10 @@
 !!!title2: Intro.
 !!!statkey: b
 !! NB. Key & key signature disagree.
-!!DEBUGGING: r197 % 378 % 1924 % Montfort-l’Amaury % R197 % . % x % Intro % violn, orchestra % . % Tzigane % RAVEL, Maurice % 1875
+!!DEBUGGING: r197 % 378 % 1924 % Montfort-lAmaury % R197 % . % x % Intro % violn, orchestra % . % Tzigane % RAVEL, Maurice % 1875
 **kern
 *clefG2
-*k[f#c#]
+*k[E]
 *E:
 *M4/4
 =

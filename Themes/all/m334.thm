@@ -30,7 +30,7 @@
 !!DEBUGGING: . 307 n.d.(p) Leipzig (M334) 90 b 4 orchestra "Italian" Symphony No. 4 in A MENDELSSOHN, Felix 1809
 **kern
 *clefG2
-*k[]
+*k[E]
 *E:
 *M4/4
 !! ! NB. Key & key signature disagree.

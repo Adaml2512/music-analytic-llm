@@ -19,7 +19,7 @@
 !!DEBUGGING: m478 % 315 % 1785 % Vienna % M478 % K 466 % a % 3 % piano, orchestra % . % Concerto in D Minor % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[b-]
+*k[d]
 *d:
 *M2/2
 8r

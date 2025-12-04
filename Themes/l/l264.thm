@@ -19,7 +19,7 @@
 !!DEBUGGING: l264 % 286 % 1905 % Boston? % L264 % . % a % La Cornemeuse % oboe, viola, piano % . % Two Rhapsodies % LOEFFLER, Charles Martin % 1861
 **kern
 *clefF4
-*k[f#c#g#d#]
+*k[E]
 *E:
 *M4/4
 =
@@ -34,7 +34,7 @@
 2G#\
 =||
 *clefG2
-*k[f#c#g#d#]
+*k[E]
 *E:
 *M12/8
 ! B 

@@ -19,7 +19,7 @@
 !!DEBUGGING: m761 % . % 1787 % Vienna % M761 % K 522 % x % 3 % piano % . % Sonata in E Flat % c1786(p) % 1756
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M2/2
 !! ! NB. Key & key signature disagree.

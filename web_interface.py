@@ -47,6 +47,15 @@ def load_analyzer():
     """Load the music analyzer with all analyzed files using music21 for fair comparison."""
     global analyzer, m21_config
     if analyzer is None:
+        # Check if music21 is available
+        try:
+            import music21
+        except ImportError:
+            print("❌ ERROR: music21 module is not installed!")
+            print("   Please install it with: pip install music21")
+            print("   Or install all requirements: pip install -r requirements.txt")
+            return False
+        
         print("🔄 Loading music analyzer with music21...")
         # Try to load from results directory first
         results_file = Path("results/full_results.json")
@@ -155,16 +164,87 @@ def upload_file():
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
         
+        # Verify file was saved
+        if not Path(filepath).exists():
+            error_msg = f'Failed to save uploaded file to {filepath}'
+            print(f"❌ {error_msg}")
+            return jsonify({'error': error_msg}), 500
+        
+        file_size = Path(filepath).stat().st_size
+        print(f"📁 Saved uploaded file: {filename} ({file_size} bytes)")
+        
+        # Check if file is empty
+        if file_size == 0:
+            error_msg = 'Uploaded file is empty'
+            print(f"❌ {error_msg}")
+            return jsonify({'error': error_msg}), 400
+        
+        # Quick check if file contains **kern marker (basic validation)
+        try:
+            with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+                first_lines = ''.join(f.readlines()[:20])
+                if '**kern' not in first_lines and '**KERN' not in first_lines:
+                    print(f"⚠️  Warning: File may not be a valid Kern file (no **kern marker found in first 20 lines)")
+        except Exception as e:
+            print(f"⚠️  Warning: Could not validate file format: {e}")
+        
         # Load analyzer if not already loaded
         if not load_analyzer():
             return jsonify({'error': 'Music analyzer not available. Please run analysis first.'}), 500
         
         # Analyze uploaded file using music21 (same as database files)
         print(f"🔍 Analyzing uploaded file with music21: {filename}")
-        uploaded_features = analyzer.parser.parse_file(str(Path(filepath)))
+        print(f"   File path: {filepath}")
+        try:
+            uploaded_features = analyzer.parser.parse_file(str(Path(filepath)))
+        except ImportError as e:
+            if 'music21' in str(e):
+                error_msg = 'music21 module is not installed. Please install it with: pip install music21'
+                print(f"❌ {error_msg}")
+                print(f"   Or install all requirements: pip install -r requirements.txt")
+                return jsonify({
+                    'error': error_msg,
+                    'details': [
+                        'The music21 library is required for file analysis.',
+                        'Install it with: pip install music21',
+                        'Or install all dependencies: pip install -r requirements.txt'
+                    ],
+                    'install_command': 'pip install music21'
+                }), 500
+            else:
+                error_msg = f'Import error during file parsing: {str(e)}'
+                print(f"❌ {error_msg}")
+                import traceback
+                print(f"   Traceback: {traceback.format_exc()}")
+                return jsonify({
+                    'error': error_msg,
+                    'details': [str(e)]
+                }), 500
+        except Exception as e:
+            error_msg = f'Exception during file parsing: {str(e)}'
+            print(f"❌ {error_msg}")
+            import traceback
+            print(f"   Traceback: {traceback.format_exc()}")
+            return jsonify({
+                'error': error_msg,
+                'details': [str(e)]
+            }), 500
         
-        if not uploaded_features or uploaded_features.processing_errors:
-            return jsonify({'error': 'Failed to analyze uploaded file'}), 500
+        if not uploaded_features:
+            error_msg = 'Failed to analyze uploaded file: parser returned None'
+            print(f"❌ {error_msg}")
+            return jsonify({'error': error_msg}), 500
+        
+        if uploaded_features.processing_errors:
+            error_details = '; '.join(uploaded_features.processing_errors)
+            error_msg = f'Failed to analyze uploaded file: {error_details}'
+            print(f"❌ {error_msg}")
+            print(f"   File path: {filepath}")
+            print(f"   File exists: {Path(filepath).exists()}")
+            return jsonify({
+                'error': error_msg,
+                'details': uploaded_features.processing_errors
+            }), 500
         
         # Extract the original filename (without extension) to identify the file
         # This helps us exclude the uploaded file from results if it's in the database
@@ -220,7 +300,7 @@ def upload_file():
         
         # Use ComprehensiveSimilarityAnalyzer for fair comparison
         print("🔍 Comparing against database using ComprehensiveSimilarityAnalyzer...")
-        print("   Note: This will read files for segment extraction (necessary for comprehensive analysis)")
+        print("   Note: Segment extraction uses caching - first comparison may be slower, but subsequent comparisons will be faster")
         print("   All features are already analyzed - only comparing, not re-analyzing")
         similarity_analyzer.spatial_calculator.weights = spatial_weights
         similarity_analyzer.alignment_weights = alignment_weights
@@ -369,6 +449,31 @@ def status():
         'total_files': len(analyzer.features_list) if analyzer else 0
     })
 
+@app.route('/file-content/<file_id>')
+def get_file_content(file_id):
+    """Get the content of a Humdrum file by file_id."""
+    if not analyzer:
+        return jsonify({'error': 'Analyzer not loaded'}), 500
+    
+    # Find the file in the database
+    for feature in analyzer.features_list:
+        if feature.file_id == file_id:
+            file_path = Path(feature.file_path)
+            if file_path.exists():
+                try:
+                    with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                        content = f.read()
+                    return jsonify({
+                        'file_id': file_id,
+                        'content': content,
+                        'title': feature.title,
+                        'composer': feature.composer
+                    })
+                except Exception as e:
+                    return jsonify({'error': f'Error reading file: {str(e)}'}), 500
+    
+    return jsonify({'error': 'File not found'}), 404
+
 
 if __name__ == '__main__':
     print("🎵 ScoreSense Web Interface")
@@ -385,4 +490,9 @@ if __name__ == '__main__':
     print("📱 Open your browser to: http://localhost:3000")
     print("=" * 40)
     
-    app.run(debug=True, host='0.0.0.0', port=3000)
+    try:
+        app.run(debug=True, host='0.0.0.0', port=3000)
+    except Exception as e:
+        print(f"❌ Error starting server: {e}")
+        import traceback
+        traceback.print_exc()

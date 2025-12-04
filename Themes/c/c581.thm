@@ -1,5 +1,5 @@
 !!!ref: COM CDT, OPR, OTL
-!!!COM: Couperin, François
+!!!COM: Couperin, Franois
 !!!CDT: 1668/11/10/-1733/09/11/
 !!!CNT: French
 !!!OPR: Messe Pour Les Paroisses
@@ -15,7 +15,7 @@
 !!!YEN: United States of America
 **kern
 *clefG2
-*k[]
+*k[D]
 *D:
 *M2/2
 !! ! NB. Key & key signature disagree.

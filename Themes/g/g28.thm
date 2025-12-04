@@ -18,7 +18,7 @@
 !!DEBUGGING: g28 % . % 1892 % London % G28 % . % a % Morris Dance % orchestra % Incidental Music % Henry VIII % GERMAN, Sir Edward % 1862
 **kern
 *clefG2
-*k[]
+*k[a]
 *a:
 *M2/4
 =

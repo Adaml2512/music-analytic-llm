@@ -18,7 +18,7 @@
 !!DEBUGGING: k32 % . % 1940 % Moscow? % K32 % . % b % 1 % violn, orchestra % . % Concerto % KHACHATURIAN, Aram % 1903
 **kern
 *clefG2
-*k[]
+*k[a]
 *a:
 *M4/4
 8a/L

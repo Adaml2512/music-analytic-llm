@@ -19,7 +19,7 @@
 !!DEBUGGING: r138 % 375 % 1911 % Paris % R138 % . % d % . % orchestra % Ballet Suite No. 1 % Daphnis et Chloe % RAVEL, Maurice % 1875
 **kern
 *clefF4
-*k[f#c#]
+*k[A]
 *A:
 *M2/4
 =
@@ -37,7 +37,7 @@
 8DD#/J
 =||
 *clefG2
-*k[f#c#]
+*k[A]
 *A:
 *M2/4
 ! 

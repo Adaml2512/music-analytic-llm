@@ -19,7 +19,7 @@
 !!DEBUGGING: n3 % . % n.d.? % Paris? % N3 % . % b % 2 % violn, piano % . % Sonata No. 2 in D % NARDINI, Pietro % 1722
 **kern
 *clefG2
-*k[f#c#]
+*k[A]
 *A:
 *M2/2
 !!   NB. Key & key signature disagree.

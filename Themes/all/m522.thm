@@ -19,7 +19,7 @@
 !!DEBUGGING: m522 % . % 1775 % Salzburg % M522 % K 218 % c % 3 % . % . % Concerto in D % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[f#c#]
+*k[G]
 *G:
 *M2/2
 !! ! NB. Key & key signature disagree.

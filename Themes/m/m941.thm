@@ -20,7 +20,7 @@
 !!DEBUGGING: m941 % . % 1783 % Linz % M941 % K 425 % b % 2 % orchestra % "Linz" % Symphony No. 36 in C % c1786(p) % 1756
 **kern
 *clefG2
-*k[b-]
+*k[C]
 *C:
 *M6/8
 !! ! NB. Key & key signature disagree.

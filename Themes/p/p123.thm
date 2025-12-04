@@ -19,7 +19,7 @@
 !!DEBUGGING: p123 % 354 % 1938 % Massachusetts % P123 % . % i % Intro % orchestra % Suite from the Ballet % The Icredible Flutist % PISTON, Walter % 1894
 **kern
 *clefG2
-*k[]
+*k[D]
 *D:
 *M6/8
 !! ! NB. Key & key signature disagree.

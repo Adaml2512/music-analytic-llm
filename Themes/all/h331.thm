@@ -26,7 +26,7 @@
 !!DEBUGGING: . . (spurious) London (H331) . b 1 string . Quartet in F HAYDN, Franz Josef 1732
 **kern
 *clefG2
-*k[b-]
+*k[C]
 *C:
 *M3/8
 !! ! NB. Key & key signature disagree.

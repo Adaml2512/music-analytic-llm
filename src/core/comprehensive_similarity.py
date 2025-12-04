@@ -51,12 +51,29 @@ class ComprehensiveSimilarityAnalyzer:
         self.use_segments = use_segments
         self.segment_length = segment_length
         
+        # Cache for segments to avoid re-reading files
+        self._segment_cache: Dict[str, List[MelodySegment]] = {}
+        
         # Default alignment weights
         self.alignment_weights = alignment_weights or {
             'pitch': 0.4,
             'rhythm': 0.3,
             'structure': 0.3
         }
+    
+    def _get_cached_segments(self, file_path: str):
+        """Get segments from cache or extract and cache them."""
+        if file_path not in self._segment_cache:
+            try:
+                segments = self.segment_extractor.extract_theme_segments(
+                    file_path, self.segment_length
+                )
+                self._segment_cache[file_path] = segments
+            except Exception as e:
+                # If extraction fails, cache empty list to avoid retrying
+                print(f"Warning: Could not extract segments from {file_path}: {e}")
+                self._segment_cache[file_path] = []
+        return self._segment_cache[file_path]
     
     def analyze_similarity(self, 
                           features1: Union[MusicFeatures, str], 
@@ -106,13 +123,9 @@ class ComprehensiveSimilarityAnalyzer:
         
         if self.use_segments:
             try:
-                # Extract segments for alignment analysis
-                segments1 = self.segment_extractor.extract_theme_segments(
-                    features1.file_path, self.segment_length
-                )
-                segments2 = self.segment_extractor.extract_theme_segments(
-                    features2.file_path, self.segment_length
-                )
+                # Extract segments for alignment analysis (with caching)
+                segments1 = self._get_cached_segments(features1.file_path)
+                segments2 = self._get_cached_segments(features2.file_path)
                 
                 if segments1 and segments2:
                     # Find best alignment between segments
@@ -209,13 +222,9 @@ class ComprehensiveSimilarityAnalyzer:
                           features2: MusicFeatures) -> ComprehensiveSimilarityResult:
         """Perform alignment-based similarity analysis."""
         try:
-            # Extract segments
-            segments1 = self.segment_extractor.extract_theme_segments(
-                features1.file_path, self.segment_length
-            )
-            segments2 = self.segment_extractor.extract_theme_segments(
-                features2.file_path, self.segment_length
-            )
+            # Extract segments (with caching)
+            segments1 = self._get_cached_segments(features1.file_path)
+            segments2 = self._get_cached_segments(features2.file_path)
             
             if not segments1 or not segments2:
                 raise ValueError("Could not extract segments for alignment analysis")
@@ -250,13 +259,9 @@ class ComprehensiveSimilarityAnalyzer:
                          features2: MusicFeatures) -> ComprehensiveSimilarityResult:
         """Perform segment-based similarity analysis."""
         try:
-            # Extract segments
-            segments1 = self.segment_extractor.extract_theme_segments(
-                features1.file_path, self.segment_length
-            )
-            segments2 = self.segment_extractor.extract_theme_segments(
-                features2.file_path, self.segment_length
-            )
+            # Extract segments (with caching)
+            segments1 = self._get_cached_segments(features1.file_path)
+            segments2 = self._get_cached_segments(features2.file_path)
             
             if not segments1 or not segments2:
                 raise ValueError("Could not extract segments for analysis")

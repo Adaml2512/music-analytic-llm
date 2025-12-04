@@ -19,7 +19,7 @@
 !!DEBUGGING: m483 % . % 1785 % Vienna % M483 % K 467 % a % 3 % piano, orchestra % . % Concerto in C % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M2/4
 =

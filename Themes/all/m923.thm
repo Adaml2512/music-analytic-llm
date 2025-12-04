@@ -20,7 +20,7 @@
 !!DEBUGGING: m923 % . % 1780 % Salzburg % M923 % K 338 % b % 1 % orchestra % . % Symphony No. 34 in C % c1786(p) % 1756
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M4/4
 !! ! NB. Key & key signature disagree.

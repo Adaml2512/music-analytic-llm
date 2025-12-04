@@ -16,7 +16,7 @@
 !!DEBUGGING: p4 % . % n.d. % ? % P4 % . % x % . % organ, cemba % . % Magnificat-Fugue % PACHELBEL, Johann % 1653
 **kern
 *clefG2
-*k[]
+*k[D]
 *D:
 *M4/4
 =

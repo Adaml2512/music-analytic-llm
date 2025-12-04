@@ -20,7 +20,7 @@
 !!DEBUGGING: m711 % . % 1776 % Salzburg % M711 % K 239 % b % 1 % string orchestra % Serenata Notturna % Serenade in D % c1786(p) % 1756
 **kern
 *clefG2
-*k[f#c#]
+*k[A]
 *A:
 *M2/4
 !! ! NB. Key & key signature disagree.

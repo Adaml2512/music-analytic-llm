@@ -15,10 +15,10 @@
 !!!title1: Tzigane
 !!!statkey: F
 !! NB. Key & key signature disagree.
-!!DEBUGGING: r200 % 378 % 1924 % Montfort-l’Amaury % R200 % . % b % Intro % violn, orchestra % . % Tzigane % RAVEL, Maurice % 1875
+!!DEBUGGING: r200 % 378 % 1924 % Montfort-lAmaury % R200 % . % b % Intro % violn, orchestra % . % Tzigane % RAVEL, Maurice % 1875
 **kern
 *clefG2
-*k[b-]
+*k[B-]
 *B-:
 *M2/4
 =

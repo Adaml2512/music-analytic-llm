@@ -16,7 +16,7 @@
 !!DEBUGGING: p3 % . % n.d. % ? % P3 % . % x % . % cemba % . % Fugue in D Minor % PACHELBEL, Johann % 1653
 **kern
 *clefF4
-*k[]
+*k[D]
 *D:
 *M4/4
 =

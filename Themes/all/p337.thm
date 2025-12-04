@@ -17,7 +17,7 @@
 !!DEBUGGING: p337 % . % 1680 % London % P337 % . % x % . % string % . % Four-Part Fantasia No. 4 % PURCELL, Henry % 1659
 **kern
 *clefF4
-*k[b-e-]
+*k[A]
 *A:
 *M4/2
 =
@@ -34,7 +34,7 @@
 1GG/
 =||
 *clefG2
-*k[b-e-]
+*k[A]
 *A:
 *M4/2
 ! 

@@ -1,5 +1,5 @@
 !!!ACO: Classical; RSC
-!!!COM: Françaix, Jean
+!!!COM: Franaix, Jean
 !!!CDT: 1912/05/23/-1997/09/25/
 !!!CNT: French
 !!!EEV: Version 1.05
@@ -18,7 +18,7 @@
 !!DEBUGGING: f124 % . % 1934 % Paris % F124 % . % x % 1 % violn, piano % . % Sonatine % FRAN\2CAIX, Jean % 1912
 **kern
 *clefG2
-*k[]
+*k[B]
 *B:
 *M2/4
 =

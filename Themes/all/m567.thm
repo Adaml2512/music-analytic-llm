@@ -18,7 +18,7 @@
 !!DEBUGGING: m567 % . % 1776 % Salzburg % M567 % K 247 % x % 2 % 2 viln, 2 viola, 2 cor % . % Divertimento in F % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[]
+*k[C]
 *C:
 *M3/4
 8.ee\L

@@ -17,7 +17,7 @@
 !!DEBUGGING: m114 % . % 1931 % Asolo? % M114 % . % b % . % string % . % Cantari Alla Madrigalesca % MALIPIERO, Gian Francesco % 1882
 **kern
 *clefG2
-*k[]
+*k[G]
 *G:
 *M3/4
 !! ! NB. Key & key signature disagree.

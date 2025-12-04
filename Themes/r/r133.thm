@@ -11,18 +11,18 @@
 !!!YEN: United States of America
 !!!date: 1929///-1930
 !!!instrument: piano, orchestra
-!!!place: Montfort///-l’Amaury
+!!!place: Montfort///-lAmaury
 !!!splace: Oesterreich, Vienna
 !!!theme: AB
 !!!title1: Concerto for the Left Hand
 !!!statkey: D
 !! NB. Key & key signature disagree.
-!!DEBUGGING: r133 % . % 1929-1930 % Montfort-l’Amaury % R133 % . % ab % . % piano, orchestra % . % Concerto for the Left Hand % RAVEL, Maurice % 1875
+!!DEBUGGING: r133 % . % 1929-1930 % Montfort-lAmaury % R133 % . % ab % . % piano, orchestra % . % Concerto for the Left Hand % RAVEL, Maurice % 1875
 !!SUPPLEMENTARY INFORMATION
 !!DEBUGGING: . . 1931(prf) Vienna (R133) . . . . . . . .
 **kern
 *clefF4
-*k[f#c#]
+*k[F]
 *F:
 *M3/4
 !! ! NB. Key & key signature disagree.

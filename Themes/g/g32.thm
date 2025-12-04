@@ -17,7 +17,7 @@
 !!DEBUGGING: g32 % . % 1895 % London % G32 % . % x % Pavane % orchestra % Incidental Music % Romeo and Juliet % GERMAN, Sir Edward % 1862
 **kern
 *clefG2
-*k[]
+*k[a]
 *a:
 *M4/4
 =

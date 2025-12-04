@@ -18,7 +18,7 @@
 !!DEBUGGING: h471 % . % -1797 % Vienna % H471 % . % b % 3 % string % "Emperor" % Quartet in C % HAYDN, Franz Josef % 1732
 **kern
 *clefG2
-*k[]
+*k[a]
 *a:
 *M3/4
 4e/

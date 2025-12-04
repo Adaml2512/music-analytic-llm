@@ -18,7 +18,7 @@
 !!DEBUGGING: m381 % 309 % 1918 % Paris % M381 % . % h: Dance of the Negro % . % orchestra % Ballet based on South American Tunes % Le Boeuf Sur le Toit % MILHAUD, Darius % 1892
 **kern
 *clefG2
-*k[]
+*k[F]
 *F:
 *M2/4
 !! ! NB. Key & key signature disagree.

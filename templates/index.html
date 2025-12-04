@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ScoreSense - Music Similarity Finder</title>
+    <script src="http://verovio-script.humdrum.org/scripts/verovio-toolkit-wasm.js"></script>
     <style>
         * {
             margin: 0;
@@ -125,10 +126,136 @@
         }
 
         .results-main {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .results-top {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .most-similar-container {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 30px;
             align-items: start;
+        }
+
+        .most-similar-info {
+            min-width: 0;
+        }
+
+        .most-similar-scores {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .score-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .score-container {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .score-container h4 {
+            margin-bottom: 10px;
+            color: #495057;
+            font-size: 1em;
+        }
+
+        .score-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-width: 100%;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            background: white;
+        }
+
+        .score-display svg {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .score-loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .score-error {
+            text-align: center;
+            padding: 20px;
+            color: #721c24;
+            background: #f8d7da;
+            border-radius: 5px;
+        }
+
+        .collapsible-score {
+            margin-top: 15px;
+        }
+
+        .collapsible-header {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s ease;
+        }
+
+        .collapsible-header:hover {
+            background: #e9ecef;
+        }
+
+        .collapsible-header h5 {
+            margin: 0;
+            color: #495057;
+            font-size: 0.95em;
+        }
+
+        .collapsible-icon {
+            transition: transform 0.3s ease;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+
+        .collapsible-header.expanded .collapsible-icon {
+            transform: rotate(180deg);
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .collapsible-content.expanded {
+            max-height: 2000px;
+        }
+
+        .collapsible-content-inner {
+            padding: 15px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-top: none;
+            border-radius: 0 0 5px 5px;
         }
 
         .results-left {
@@ -156,6 +283,17 @@
             border-left: 5px solid #ffc107;
         }
 
+        .score-side-by-side {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .score-side-by-side .score-container {
+            margin: 0;
+        }
+
         .most-similar h3 {
             color: #856404;
             margin-bottom: 15px;
@@ -163,32 +301,59 @@
         }
 
         .ai-explanation {
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+            margin-bottom: 20px;
+        }
+
+        .ai-explanation-header {
             background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
-            border-radius: 15px;
-            padding: 25px;
-            border-left: 5px solid #667eea;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-radius: 10px 10px 0 0;
+            padding: 12px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #dee2e6;
+            transition: background 0.2s ease;
         }
 
-        @media (max-width: 1200px) {
-            .results-main {
-                grid-template-columns: 1fr;
-            }
-            .results-right {
-                position: static;
-            }
+        .ai-explanation-header:hover {
+            background: linear-gradient(135deg, #d1e7ff 0%, #e8d5f0 100%);
         }
 
-        .ai-explanation h3 {
+        .ai-explanation-header h3 {
             color: #667eea;
-            margin-bottom: 15px;
-            font-size: 1.3em;
+            margin: 0;
+            font-size: 1.1em;
             display: flex;
             align-items: center;
             gap: 10px;
         }
 
+        .ai-explanation-icon {
+            transition: transform 0.3s ease;
+            font-size: 0.9em;
+            color: #667eea;
+        }
+
+        .ai-explanation-header.expanded .ai-explanation-icon {
+            transform: rotate(180deg);
+        }
+
+        .ai-explanation-content-wrapper {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .ai-explanation-content-wrapper.expanded {
+            max-height: 1000px;
+        }
+
         .ai-explanation-content {
+            padding: 20px;
             color: #495057;
             line-height: 1.8;
             font-size: 1.05em;
@@ -201,6 +366,20 @@
             padding: 15px;
             border-radius: 8px;
             border: 1px solid #f5c6cb;
+        }
+
+        .most-similar-scores .score-container {
+            min-height: 300px;
+        }
+
+        .most-similar-scores .score-display {
+            min-height: 250px;
+        }
+
+        @media (max-width: 1200px) {
+            .most-similar-container {
+                grid-template-columns: 1fr;
+            }
         }
 
         .uploaded-file h3 {
@@ -487,6 +666,18 @@
             .piece-details {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .score-comparison {
+                grid-template-columns: 1fr;
+            }
+
+            .score-side-by-side {
+                grid-template-columns: 1fr;
+            }
+
+            .most-similar-container {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -534,14 +725,17 @@
             
             <div class="results" id="results">
                 <div class="results-main">
-                    <div class="results-left">
-                        <div class="uploaded-file" id="uploadedFile"></div>
-                        <div class="most-similar" id="mostSimilar"></div>
-                        <div class="similar-pieces" id="similarPieces"></div>
-                    </div>
-                    <div class="results-right">
+                    <div class="results-top">
                         <div class="ai-explanation" id="aiExplanation" style="display: none;"></div>
+                        <div class="uploaded-file" id="uploadedFile"></div>
                     </div>
+                    <div class="most-similar-container">
+                        <div class="most-similar-info">
+                            <div class="most-similar" id="mostSimilar"></div>
+                        </div>
+                        <div class="most-similar-scores" id="mostSimilarScores"></div>
+                    </div>
+                    <div class="similar-pieces" id="similarPieces"></div>
                 </div>
             </div>
         </div>
@@ -549,6 +743,100 @@
 
     <script>
         let selectedFile = null;
+        let verovioToolkit = null;
+        let uploadedFileContent = null;
+
+        // Initialize Verovio when module is ready
+        function initVerovio() {
+            console.log('Initializing Verovio...');
+            
+            // Function to actually initialize the toolkit
+            const doInit = () => {
+                try {
+                    if (typeof verovio !== 'undefined' && typeof verovio.toolkit !== 'undefined') {
+                        verovioToolkit = new verovio.toolkit();
+                        console.log('✅ Verovio toolkit initialized successfully');
+                        // Dispatch custom event to notify that Verovio is ready
+                        window.dispatchEvent(new Event('verovioReady'));
+                        return true;
+                    } else {
+                        return false;
+                    }
+                } catch (error) {
+                    console.error('Error initializing Verovio:', error);
+                    return false;
+                }
+            };
+            
+            // Try immediate initialization first
+            if (doInit()) {
+                return;
+            }
+            
+            // Wait for Module to be available (for WASM)
+            if (typeof Module !== 'undefined') {
+                // Module is already available
+                if (Module.onRuntimeInitialized) {
+                    const originalInit = Module.onRuntimeInitialized;
+                    Module.onRuntimeInitialized = async () => {
+                        if (originalInit) await originalInit();
+                        doInit();
+                    };
+                } else {
+                    Module.onRuntimeInitialized = async () => {
+                        doInit();
+                    };
+                }
+            } else {
+                // Wait for Module to become available
+                const checkModule = setInterval(() => {
+                    if (typeof Module !== 'undefined') {
+                        clearInterval(checkModule);
+                        if (Module.onRuntimeInitialized) {
+                            const originalInit = Module.onRuntimeInitialized;
+                            Module.onRuntimeInitialized = async () => {
+                                if (originalInit) await originalInit();
+                                doInit();
+                            };
+                        } else {
+                            Module.onRuntimeInitialized = async () => {
+                                doInit();
+                            };
+                        }
+                    }
+                }, 100);
+                // Fallback: try to init anyway after a delay (in case Module isn't needed)
+                setTimeout(() => {
+                    clearInterval(checkModule);
+                    doInit();
+                }, 5000);
+            }
+            
+            // Also periodically check if verovio becomes available
+            const checkVerovio = setInterval(() => {
+                if (doInit()) {
+                    clearInterval(checkVerovio);
+                }
+            }, 200);
+            
+            // Stop checking after 15 seconds
+            setTimeout(() => {
+                clearInterval(checkVerovio);
+                if (!verovioToolkit) {
+                    console.error('❌ Verovio failed to initialize after 15 seconds');
+                }
+            }, 15000);
+        }
+        
+        // Initialize when DOM is ready
+        document.addEventListener("DOMContentLoaded", () => {
+            initVerovio();
+        });
+        
+        // Also try to init if script loads after DOM is ready
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            setTimeout(initVerovio, 100);
+        }
         
         // Load metric weights from localStorage or use defaults
         function loadMetricWeights() {
@@ -603,6 +891,13 @@
                 selectedFile = file;
                 document.getElementById('analyzeButton').disabled = false;
                 showStatus('File selected: ' + file.name, 'success');
+                
+                // Read file content for later use
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedFileContent = e.target.result;
+                };
+                reader.readAsText(file);
             }
         });
         
@@ -630,6 +925,13 @@
                     selectedFile = file;
                     document.getElementById('analyzeButton').disabled = false;
                     showStatus('File selected: ' + file.name, 'success');
+                    
+                    // Read file content for later use
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        uploadedFileContent = e.target.result;
+                    };
+                    reader.readAsText(file);
                 } else {
                     showStatus('Please select a .thm file', 'error');
                 }
@@ -670,22 +972,283 @@
                 method: 'POST',
                 body: formData
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    // Try to get error message from response
+                    return response.json().then(data => {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }).catch(() => {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.error) {
-                    showStatus('Error: ' + data.error, 'error');
+                    let errorMsg = 'Error: ' + data.error;
+                    if (data.details && Array.isArray(data.details)) {
+                        errorMsg += '\n\nDetails:\n' + data.details.join('\n');
+                    }
+                    if (data.install_command) {
+                        errorMsg += '\n\nTo fix this, run in your terminal:\n' + data.install_command;
+                    }
+                    showStatus(errorMsg, 'error');
                     document.getElementById('analyzeButton').disabled = false;
                 } else {
-                    displayResults(data);
-                    showStatus('Analysis complete! Found ' + data.similar_pieces.length + ' similar pieces.', 'success');
+                    // Ensure uploadedFileContent is set before displaying results
+                    if (!uploadedFileContent && selectedFile) {
+                        console.log('Reading file content for display...');
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            uploadedFileContent = e.target.result;
+                            console.log('File content loaded, length:', e.target.result.length);
+                            displayResults(data);
+                            showStatus('Analysis complete! Found ' + data.similar_pieces.length + ' similar pieces.', 'success');
+                        };
+                        reader.onerror = function(e) {
+                            console.error('Error reading file for display:', e);
+                            displayResults(data);
+                            showStatus('Analysis complete! Found ' + data.similar_pieces.length + ' similar pieces.', 'success');
+                        };
+                        reader.readAsText(selectedFile);
+                    } else {
+                        displayResults(data);
+                        showStatus('Analysis complete! Found ' + data.similar_pieces.length + ' similar pieces.', 'success');
+                    }
                 }
             })
             .catch(error => {
-                showStatus('Error: ' + error.message, 'error');
+                let errorMsg = 'Error: ' + error.message;
+                if (error.message === 'Failed to fetch' || error.message.includes('NetworkError')) {
+                    errorMsg = 'Failed to connect to server. Please check:\n' +
+                              '1. The server is running (check terminal)\n' +
+                              '2. You are accessing the correct URL (http://localhost:3000)\n' +
+                              '3. There are no firewall or network issues';
+                }
+                console.error('Fetch error:', error);
+                showStatus(errorMsg, 'error');
                 document.getElementById('analyzeButton').disabled = false;
             });
         }
         
+        // Convert key name to sharps/flats notation
+        function convertKeyToSharpsFlats(keyName) {
+            if (!keyName) return '';
+            
+            // Determine if minor (lowercase letter) or major (uppercase)
+            const isMinor = keyName.length > 0 && keyName[0] === keyName[0].toLowerCase();
+            const baseKey = keyName.toUpperCase();
+            
+            // Key signature mappings for major keys
+            const majorKeySignatures = {
+                'C': '',
+                'G': 'f#',
+                'D': 'f#c#',
+                'A': 'f#c#g#',
+                'E': 'f#c#g#d#',
+                'B': 'f#c#g#d#a#',
+                'F#': 'f#c#g#d#a#e#',
+                'C#': 'f#c#g#d#a#e#b#',
+                'F': 'b-',
+                'B-': 'b-e-',
+                'E-': 'b-e-a-',
+                'A-': 'b-e-a-d-',
+                'D-': 'b-e-a-d-g-',
+                'G-': 'b-e-a-d-g-c-',
+                'C-': 'b-e-a-d-g-c-f-'
+            };
+            
+            // For minor keys, find relative major
+            if (isMinor) {
+                const minorToMajor = {
+                    'A': 'C', 'E': 'G', 'B': 'D', 'F#': 'A', 'C#': 'E', 'G#': 'B', 'D#': 'F#', 'A#': 'C#',
+                    'D': 'F', 'G': 'B-', 'C': 'E-', 'F': 'A-', 'B-': 'D-', 'E-': 'G-', 'A-': 'C-'
+                };
+                
+                const relativeMajor = minorToMajor[baseKey];
+                if (relativeMajor && majorKeySignatures[relativeMajor] !== undefined) {
+                    return majorKeySignatures[relativeMajor];
+                }
+            }
+            
+            // For major keys
+            if (majorKeySignatures[baseKey] !== undefined) {
+                return majorKeySignatures[baseKey];
+            }
+            
+            // If not found, return empty (will use default)
+            return '';
+        }
+        
+        // Check if a string is a key name (like "D-", "F#", "A") vs sharps/flats list (like "b-e-a-d-g-", "f#c#")
+        function isKeyName(str) {
+            if (!str) return false;
+            
+            // Remove any # or - from the string to check the base
+            const clean = str.replace(/[#-]/g, '').toUpperCase();
+            
+            // Valid key names are single letters (A-G) or empty
+            // If it's more than 2 characters after cleaning, it's likely a sharps/flats list
+            if (clean.length > 2) return false;
+            
+            // If it's a single letter (A-G), it's a key name
+            if (clean.length === 1 && /^[A-G]$/.test(clean)) return true;
+            
+            // If it's empty or just #/-, it might be a key name
+            if (clean.length === 0 && (str.includes('#') || str.includes('-'))) {
+                // Check if it's a valid key name like "F#" or "B-"
+                return /^[A-G][#-]?$/.test(str.toUpperCase());
+            }
+            
+            // If it contains multiple note names (like "b-e-a-d-g-" or "f#c#"), it's sharps/flats
+            // Check for patterns like multiple letters followed by # or -
+            const notePattern = /[a-g][#-]/gi;
+            const matches = str.match(notePattern);
+            if (matches && matches.length > 1) {
+                return false; // Multiple notes = sharps/flats list
+            }
+            
+            // Single letter with optional # or - = key name
+            return /^[A-Ga-g][#-]?$/.test(str);
+        }
+        
+        // Process humdrum content to convert *k[key] to *k[sharps/flats]
+        function processKeySignature(content) {
+            // Match *k[...] patterns
+            return content.replace(/\*k\[([^\]]+)\]/g, (match, keyContent) => {
+                // Check if it's a key name (like "D-", "F#", "A") or already sharps/flats (like "b-e-a-d-g-")
+                if (isKeyName(keyContent)) {
+                    // It's a key name, convert it to sharps/flats
+                    const sharpsFlats = convertKeyToSharpsFlats(keyContent);
+                    if (sharpsFlats) {
+                        console.log(`Converting key name "${keyContent}" to sharps/flats: "${sharpsFlats}"`);
+                        return `*k[${sharpsFlats}]`;
+                    }
+                } else {
+                    // Already in sharps/flats format, return as is
+                    console.log(`Keeping existing sharps/flats format: "${keyContent}"`);
+                }
+                
+                // If conversion failed or already in correct format, return original
+                return match;
+            });
+        }
+        
+        // Render score using Verovio
+        function renderScore(humdrumContent, containerId, title = '') {
+            if (!verovioToolkit) {
+                document.getElementById(containerId).innerHTML = '<div class="score-error">Verovio not initialized. Please wait...</div>';
+                return;
+            }
+
+            if (!humdrumContent || humdrumContent.trim() === '') {
+                document.getElementById(containerId).innerHTML = '<div class="score-error">No score data available</div>';
+                return;
+            }
+
+            try {
+                // Remove leading whitespace for auto-detection
+                let cleanedContent = humdrumContent.replace(/^\s+/, '');
+                
+                // Process key signatures: convert *k[key] to *k[sharps/flats]
+                cleanedContent = processKeySignature(cleanedContent);
+                
+                const verovioOptions = {
+                    scale: 50,
+                    pageWidth: 1400,
+                    pageHeight: 60000,
+                    pageMarginTop: 0,
+                    adjustPageHeight: 1
+                };
+
+                const svg = verovioToolkit.renderData(cleanedContent, verovioOptions);
+                const container = document.getElementById(containerId);
+                if (container) {
+                    container.innerHTML = `<div class="score-display">${svg}</div>`;
+                }
+            } catch (error) {
+                console.error('Error rendering score:', error);
+                document.getElementById(containerId).innerHTML = '<div class="score-error">Error rendering score: ' + error.message + '</div>';
+            }
+        }
+
+        // Load and render score from file_id
+        async function loadAndRenderScore(fileId, containerId, title = '') {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            container.innerHTML = '<div class="score-loading">Loading score...</div>';
+
+            try {
+                const response = await fetch(`/file-content/${fileId}`);
+                if (!response.ok) {
+                    throw new Error('Failed to load file');
+                }
+                const data = await response.json();
+                renderScore(data.content, containerId, title || data.title);
+            } catch (error) {
+                console.error('Error loading score:', error);
+                container.innerHTML = '<div class="score-error">Error loading score: ' + error.message + '</div>';
+            }
+        }
+
+        // Create collapsible score section
+        function createCollapsibleScore(id, title, fileId, isExpanded = false) {
+            const containerId = `score-${id}`;
+            return `
+                <div class="collapsible-score">
+                    <div class="collapsible-header ${isExpanded ? 'expanded' : ''}" onclick="toggleScore('${id}', '${fileId}')" data-file-id="${fileId}">
+                        <h5>${title}</h5>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="collapsible-content ${isExpanded ? 'expanded' : ''}" id="collapsible-${id}">
+                        <div class="collapsible-content-inner">
+                            <div id="${containerId}"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Toggle collapsible score
+        function toggleScore(id, fileId) {
+            const header = document.querySelector(`#collapsible-${id}`).previousElementSibling;
+            const content = document.getElementById(`collapsible-${id}`);
+            const containerId = `score-${id}`;
+            
+            if (header.classList.contains('expanded')) {
+                header.classList.remove('expanded');
+                content.classList.remove('expanded');
+            } else {
+                header.classList.add('expanded');
+                content.classList.add('expanded');
+                
+                // Load score if not already loaded
+                const container = document.getElementById(containerId);
+                if (container && !container.innerHTML.includes('score-display') && !container.innerHTML.includes('score-error')) {
+                    if (fileId) {
+                        loadAndRenderScore(fileId, containerId);
+                    }
+                }
+            }
+        }
+
+        // Toggle AI explanation
+        function toggleAIExplanation() {
+            const header = document.querySelector('.ai-explanation-header');
+            const content = document.querySelector('.ai-explanation-content-wrapper');
+            
+            if (header && content) {
+                if (header.classList.contains('expanded')) {
+                    header.classList.remove('expanded');
+                    content.classList.remove('expanded');
+                } else {
+                    header.classList.add('expanded');
+                    content.classList.add('expanded');
+                }
+            }
+        }
+
         function formatPieceCard(piece, isMostSimilar = false) {
             const similarityPercent = (piece.similarity * 100).toFixed(1);
             const distance = piece.distance !== undefined ? piece.distance.toFixed(3) : '—';
@@ -720,6 +1283,7 @@
             }
             
             const title = isMostSimilar ? '⭐ Most Similar Piece' : '';
+            const scoreId = `piece-${piece.file_id}`;
             return `
                 ${title ? `<h3>${title}</h3>` : ''}
                 <div class="piece-card" style="${isMostSimilar ? 'margin: 0;' : ''}">
@@ -728,6 +1292,7 @@
                         <div class="similarity-score">${similarityPercent}% similar</div>
                     </div>
                     <div class="piece-composer">by ${piece.composer}</div>
+                    ${createCollapsibleScore(scoreId, `🎼 View Score: ${piece.title}`, piece.file_id, false)}
                     <div class="piece-details">
                         <div class="detail-item">
                             <div class="label">Key Signature</div>
@@ -779,6 +1344,7 @@
             const results = document.getElementById('results');
             const uploadedFile = document.getElementById('uploadedFile');
             const mostSimilar = document.getElementById('mostSimilar');
+            const mostSimilarScores = document.getElementById('mostSimilarScores');
             const aiExplanation = document.getElementById('aiExplanation');
             const similarPieces = document.getElementById('similarPieces');
             
@@ -787,6 +1353,10 @@
                 <h3>📄 Your Uploaded File</h3>
                 <h4>${data.uploaded_file.title}</h4>
                 <p><strong>Composer:</strong> ${data.uploaded_file.composer}</p>
+                <div class="score-container" style="margin-top: 20px;">
+                    <h4>📄 Uploaded Score</h4>
+                    <div id="score-uploaded"></div>
+                </div>
                 <div class="file-info">
                     <div class="info-item">
                         <div class="label">Key Signature</div>
@@ -823,26 +1393,44 @@
                 </div>
             `;
             
-            // Display most similar piece (first one) separately
-            if (data.similar_pieces && data.similar_pieces.length > 0) {
-                const topPiece = data.similar_pieces[0];
-                mostSimilar.innerHTML = formatPieceCard(topPiece, true);
-            } else {
-                mostSimilar.innerHTML = '<h3>⭐ Most Similar Piece</h3><p>No similar pieces found.</p>';
-            }
-            
-            // Display AI explanation if available
+            // Display AI explanation if available (as dropdown at top)
             if (data.ai_explanation) {
                 const isError = data.ai_explanation.startsWith('Error:') || data.ai_explanation.startsWith('Unable to');
                 aiExplanation.innerHTML = `
-                    <h3>🤖 AI Explanation</h3>
-                    <div class="${isError ? 'ai-explanation-error' : 'ai-explanation-content'}">
-                        ${data.ai_explanation}
+                    <div class="ai-explanation-header" onclick="toggleAIExplanation()">
+                        <h3>🤖 AI Explanation</h3>
+                        <span class="ai-explanation-icon">▼</span>
+                    </div>
+                    <div class="ai-explanation-content-wrapper">
+                        <div class="${isError ? 'ai-explanation-error' : 'ai-explanation-content'}">
+                            ${data.ai_explanation}
+                        </div>
                     </div>
                 `;
                 aiExplanation.style.display = 'block';
             } else {
                 aiExplanation.style.display = 'none';
+            }
+            
+            // Display most similar piece (first one) separately
+            if (data.similar_pieces && data.similar_pieces.length > 0) {
+                const topPiece = data.similar_pieces[0];
+                mostSimilar.innerHTML = formatPieceCard(topPiece, true);
+                
+                // Display scores on the right side (always create containers)
+                mostSimilarScores.innerHTML = `
+                    <div class="score-container">
+                        <h4>📄 Your Uploaded Score</h4>
+                        <div id="score-comparison-uploaded"></div>
+                    </div>
+                    <div class="score-container">
+                        <h4>🎼 Most Similar Score: ${topPiece.title}</h4>
+                        <div id="score-comparison-similar"></div>
+                    </div>
+                `;
+            } else {
+                mostSimilar.innerHTML = '<h3>⭐ Most Similar Piece</h3><p>No similar pieces found.</p>';
+                mostSimilarScores.innerHTML = '';
             }
             
             // Display other similar pieces (skip the first one)
@@ -858,16 +1446,143 @@
             
             similarPieces.innerHTML = piecesHtml;
             results.style.display = 'block';
+            
+            // Function to render scores when Verovio is ready
+            const renderScoresWhenReady = () => {
+                if (!verovioToolkit) {
+                    return false;
+                }
+                
+                // Function to actually render the uploaded score
+                const renderUploadedScore = () => {
+                    const scoreContainer = document.getElementById('score-uploaded');
+                    if (!scoreContainer) {
+                        console.warn('Score container not found');
+                        return;
+                    }
+                    
+                    // Try to get uploaded file content
+                    let contentToRender = uploadedFileContent;
+                    
+                    console.log('Rendering uploaded score, uploadedFileContent:', contentToRender ? 'exists' : 'null');
+                    
+                    if (!contentToRender) {
+                        // Try to get from file input
+                        const fileInput = document.getElementById('fileInput');
+                        console.log('File input:', fileInput ? 'exists' : 'null', 
+                                   fileInput && fileInput.files ? fileInput.files.length + ' files' : 'no files');
+                        
+                        if (fileInput && fileInput.files && fileInput.files[0]) {
+                            console.log('Reading file from input:', fileInput.files[0].name);
+                            const reader = new FileReader();
+                            reader.onload = (e) => {
+                                uploadedFileContent = e.target.result;
+                                console.log('File read successfully, length:', e.target.result.length);
+                                renderScore(e.target.result, 'score-uploaded', data.uploaded_file.title);
+                            };
+                            reader.onerror = (e) => {
+                                console.error('Error reading file:', e);
+                                scoreContainer.innerHTML = '<div class="score-error">Error reading uploaded file</div>';
+                            };
+                            reader.readAsText(fileInput.files[0]);
+                            return; // Will render when file is read
+                        } else {
+                            console.warn('No uploaded file content available and file input is empty');
+                            scoreContainer.innerHTML = '<div class="score-error">No file content available. Please upload a file.</div>';
+                            return;
+                        }
+                    }
+                    
+                    // Render the score
+                    console.log('Rendering score with content length:', contentToRender.length);
+                    renderScore(contentToRender, 'score-uploaded', data.uploaded_file.title);
+                };
+                
+                // Render uploaded score (left side)
+                renderUploadedScore();
+                
+                // Also render uploaded score in the right side comparison panel
+                const comparisonUploadedContainer = document.getElementById('score-comparison-uploaded');
+                if (comparisonUploadedContainer && uploadedFileContent) {
+                    console.log('Rendering uploaded score to comparison panel');
+                    renderScore(uploadedFileContent, 'score-comparison-uploaded', data.uploaded_file.title);
+                } else if (comparisonUploadedContainer && !uploadedFileContent) {
+                    // Try to read file if not available
+                    const fileInput = document.getElementById('fileInput');
+                    if (fileInput && fileInput.files && fileInput.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            uploadedFileContent = e.target.result;
+                            renderScore(e.target.result, 'score-comparison-uploaded', data.uploaded_file.title);
+                        };
+                        reader.readAsText(fileInput.files[0]);
+                    } else if (selectedFile) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            uploadedFileContent = e.target.result;
+                            renderScore(e.target.result, 'score-comparison-uploaded', data.uploaded_file.title);
+                        };
+                        reader.readAsText(selectedFile);
+                    }
+                }
+                
+                // Render scores on the right side if most similar piece exists
+                if (data.similar_pieces && data.similar_pieces.length > 0) {
+                    loadAndRenderScore(data.similar_pieces[0].file_id, 'score-comparison-similar', data.similar_pieces[0].title);
+                }
+                
+                return true;
+            };
+            
+            // Wait for Verovio to be ready before rendering scores
+            if (renderScoresWhenReady()) {
+                // Already ready, render immediately
+            } else {
+                // Wait for Verovio to initialize
+                const checkVerovio = setInterval(() => {
+                    if (renderScoresWhenReady()) {
+                        clearInterval(checkVerovio);
+                    }
+                }, 100);
+                
+                setTimeout(() => {
+                    clearInterval(checkVerovio);
+                    if (!verovioToolkit) {
+                        console.warn('Verovio not initialized after 5 seconds, scores may not display');
+                    }
+                }, 5000);
+                
+                // Also listen for verovioReady event
+                const verovioReadyHandler = () => {
+                    clearInterval(checkVerovio);
+                    renderScoresWhenReady();
+                    window.removeEventListener('verovioReady', verovioReadyHandler);
+                };
+                window.addEventListener('verovioReady', verovioReadyHandler);
+            }
         }
         
         // Check analyzer status on page load
         fetch('/status')
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.analyzer_loaded) {
                     showStatus(`Music analyzer loaded with ${data.total_files} pieces ready for comparison!`, 'success');
                 } else {
                     showStatus('Music analyzer not loaded. Please run analysis first.', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Status check error:', error);
+                if (error.message === 'Failed to fetch' || error.message.includes('NetworkError')) {
+                    showStatus('Cannot connect to server. Make sure the server is running on http://localhost:3000', 'error');
+                } else {
+                    showStatus('Error checking server status: ' + error.message, 'error');
                 }
             });
     </script>

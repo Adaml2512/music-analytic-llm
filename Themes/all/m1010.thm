@@ -16,7 +16,7 @@
 !!DEBUGGING: m1010 % . % 1786 % Vienna % M1010 % K 500 % x % . % piano % . % Variations on an Allegretto in B Flat % c1786(p) % 1756
 **kern
 *clefG2
-*k[b-e-]
+*k[B-]
 *B-:
 *M4/4
 8b-\

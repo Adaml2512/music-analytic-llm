@@ -17,7 +17,7 @@
 !!DEBUGGING: p177 % . % 1928 % Paris % P177 % . % x % Intro % piano % . % Toccata % POULENC, Francis % 1899
 **kern
 *clefG2
-*k[]
+*k[E]
 *E:
 *M4/4
 *>[A,A,B]

@@ -16,7 +16,7 @@
 !!DEBUGGING: g1 % . % 1852 % . % G1 % . % a % . % piano % Air Dans Le Style Ancien % La Cinquantaine % GABRIEL-MARIE % .
 **kern
 *clefG2
-*k[]
+*k[a]
 *a:
 *M2/2
 *>[A,B,B,C]

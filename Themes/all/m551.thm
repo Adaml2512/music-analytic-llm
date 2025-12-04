@@ -19,7 +19,7 @@
 !!DEBUGGING: m551 % 318 % ?(composed sep.) % ? % M551 % K 605 No. 3 % b: Die Schitten Fahrt % . % orchestra % . % Deutsche T&auml;nze % MOZART, Wolfgang Amadeus % 1756
 **kern
 *clefG2
-*k[b-]
+*k[F]
 *F:
 *M3/4
 =

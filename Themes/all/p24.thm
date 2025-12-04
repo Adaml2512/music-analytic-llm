@@ -1,5 +1,5 @@
 !!!ACO: Classical; RSC
-!!!COM: Paganini, Nicolò
+!!!COM: Paganini, Nicol
 !!!CDT: 1782/10/27/-1840/05/27/
 !!!CNT: Italian
 !!!EEV: Version 1.05
@@ -23,7 +23,7 @@
 !!DEBUGGING: . . 1820(p) Milan (P24) . . . . . . . .
 **kern
 *clefG2
-*k[b-e-]
+*k[g]
 *g:
 *M3/4
 =

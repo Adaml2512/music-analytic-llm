@@ -15,7 +15,7 @@
 !!DEBUGGING: p6 % . % ? % ? % P6 % . % x % . % piano % . % Chant Sans Paroles % PADEREWSKI, Ignace Jan % 1860
 **kern
 *clefG2
-*k[f#]
+*k[G]
 *G:
 *M3/4
 =

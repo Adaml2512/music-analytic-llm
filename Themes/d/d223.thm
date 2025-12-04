@@ -20,7 +20,7 @@
 !!DEBUGGING: d223 % . % 1913(p) % New York % D223 % . % b % . % piano % Juba Dance % In the Bottoms % DETT, Robert % 1882
 **kern
 *clefF4
-*k[b-e-]
+*k[B-]
 *B-:
 *M2/4
 =
@@ -38,7 +38,7 @@
 =||
 =
 *clefF4
-*k[b-e-]
+*k[B-]
 *B-:
 *M2/4
 ! B

@@ -31,7 +31,7 @@
 !!DEBUGGING: . . 1903(rev)(p) St. Petersburg (R304) 9 aa: Intro 1 orchestra . Antar Symphony RIMSKY-KORSAKOV, Nikolay 1844
 **kern
 *clefF4
-*k[f#c#g#]
+*k[f#]
 *f#:
 *M4/4
 ! 
@@ -47,7 +47,7 @@
 2C#/
 =||
 *clefF4
-*k[f#c#g#]
+*k[f#]
 *f#:
 ! 
 4C#/
